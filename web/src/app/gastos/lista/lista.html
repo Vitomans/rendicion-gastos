@@ -1,0 +1,76 @@
+<div class="titulo">
+  <h1>{{ esJefe() ? 'Gastos del equipo' : 'Mis gastos' }}</h1>
+  @if (!esJefe()) {
+    <a class="boton" routerLink="/gastos/nuevo">Nuevo gasto</a>
+  }
+</div>
+
+<div class="filtros">
+  <label>
+    Estado
+    <select (change)="filtrar('estado', $event)">
+      <option value="">Todos</option>
+      @for (opcion of estados; track opcion[0]) {
+        <option [value]="opcion[0]" [selected]="opcion[0] === estado()">{{ opcion[1] }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Categoría
+    <select (change)="filtrar('categoria', $event)">
+      <option value="">Todas</option>
+      @for (opcion of categorias; track opcion[0]) {
+        <option [value]="opcion[0]" [selected]="opcion[0] === categoria()">{{ opcion[1] }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+<p class="resumen" role="status">
+  @if (gastos.isLoading()) {
+    Cargando gastos…
+  } @else if (gastos.hasValue() && gastos.value().length) {
+    {{ gastos.value().length }} {{ gastos.value().length === 1 ? 'gasto' : 'gastos' }} por
+    <strong>{{ suma() | pesos }}</strong>
+  }
+</p>
+
+@if (error()) {
+  <div class="vacio" role="alert">
+    <p>{{ error() }}</p>
+    <button type="button" class="boton secundario" (click)="gastos.reload()">Reintentar</button>
+    @if (hayFiltros()) {
+      <a routerLink="/gastos">Quitar filtros</a>
+    }
+  </div>
+} @else if (gastos.hasValue()) {
+  <ul>
+    @for (gasto of gastos.value(); track gasto.id) {
+      <li>
+        <a [routerLink]="['/gastos', gasto.id]">
+          <span class="proveedor">{{ gasto.proveedor }}</span>
+          <span class="total">{{ gasto.total | pesos }}</span>
+          <span class="datos">
+            {{ gasto.fecha | dia }} · {{ nombreCategoria[gasto.categoria] }}
+            @if (esJefe()) {
+              · {{ gasto.autor.nombre }}
+            }
+          </span>
+          <span class="estado" [attr.data-estado]="gasto.estado">
+            {{ nombreEstado[gasto.estado] }}
+          </span>
+        </a>
+      </li>
+    } @empty {
+      <li class="vacio">
+        @if (hayFiltros()) {
+          <p>Ningún gasto calza con esos filtros.</p>
+          <a routerLink="/gastos">Quitar filtros</a>
+        } @else {
+          <p>Todavía no hay gastos.</p>
+          <a routerLink="/gastos/nuevo">Agregar el primero</a>
+        }
+      </li>
+    }
+  </ul>
+}

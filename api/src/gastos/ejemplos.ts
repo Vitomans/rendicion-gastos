@@ -1,6 +1,7 @@
 import { PERSONAS, type Persona } from '../sesion/usuario';
 import type { DatosGasto } from './datos-gasto';
-import type { Estado } from './gasto.schema';
+import { restarDias } from './fechas';
+import type { Estado, Movimiento } from './gasto.schema';
 
 const CAMILA = PERSONAS.trabajador;
 const DIEGO: Persona = { id: 'diego', nombre: 'Diego Fuentes' };
@@ -104,3 +105,20 @@ export const EJEMPLOS: Ejemplo[] = [
     datos: boleta('Buses del Valle', 'transporte', 14_200, '118734'),
   },
 ];
+
+/** Los pasos que llevaron un ejemplo a su estado: se creó y envió ese día, y se revisó al siguiente. */
+export function historialDe({ autor, estado }: Ejemplo, fecha: string, ahora: Date): Movimiento[] {
+  // Nunca en el futuro: el gasto de hoy pudo crearse antes del mediodía
+  const alMediodia = (dia: string) =>
+    new Date(Math.min(Date.parse(`${dia}T15:00:00Z`), ahora.getTime()));
+
+  const historial: Movimiento[] = [
+    { accion: 'creado', quien: autor.nombre, cuando: alMediodia(fecha) },
+  ];
+  if (estado === 'borrador') return historial;
+  historial.push({ accion: 'enviado', quien: autor.nombre, cuando: alMediodia(fecha) });
+  if (estado === 'enviado') return historial;
+  const revision = alMediodia(restarDias(fecha, -1));
+  historial.push({ accion: estado, quien: PERSONAS.jefe.nombre, cuando: revision });
+  return historial;
+}

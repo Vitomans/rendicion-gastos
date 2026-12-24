@@ -1,0 +1,29 @@
+<main>
+  <p class="marca">Cuadra</p>
+  <h1>Rinde tus gastos y revisa los del equipo</h1>
+  <p class="bajada">Elige con quién entrar. No hay registro ni contraseña.</p>
+
+  @if (vencida()) {
+    <p class="aviso" role="status">
+      Tu sesión terminó y tus datos se borraron. Entra para empezar de nuevo.
+    </p>
+  }
+
+  <div class="roles">
+    <button type="button" [disabled]="entrando()" (click)="entrar('trabajador')">
+      <strong>Entrar como trabajador</strong>
+      <span>Camila Soto registra sus boletas y facturas.</span>
+    </button>
+    <button type="button" [disabled]="entrando()" (click)="entrar('jefe')">
+      <strong>Entrar como jefe</strong>
+      <span>Andrés Rojas ve los gastos de todo su equipo.</span>
+    </button>
+  </div>
+
+  <p class="falla" role="alert">{{ error() }}</p>
+
+  <p class="nota">
+    Es una demo con datos inventados. Solo tú ves los gastos que agregues y se borran a las 24
+    horas. No escribas datos personales.
+  </p>
+</main>

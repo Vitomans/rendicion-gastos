@@ -1,0 +1,80 @@
+<a class="volver" routerLink="/gastos">Volver a la lista</a>
+
+@if (gasto.isLoading()) {
+  <p role="status">Cargando gasto…</p>
+} @else if (errorAlCargar()) {
+  <h1>No se puede mostrar el gasto</h1>
+  <p class="falla" role="alert">{{ errorAlCargar() }}</p>
+} @else if (gasto.hasValue()) {
+  @let g = gasto.value();
+  <article>
+    <div class="titulo">
+      <h1>{{ g.proveedor }}</h1>
+      <span class="estado" [attr.data-estado]="g.estado">{{ estados[g.estado] }}</span>
+    </div>
+    <p class="total">{{ g.total | pesos }}</p>
+
+    <dl>
+      <div>
+        <dt>Documento</dt>
+        <dd>{{ tipos[g.tipo] }}{{ g.numero ? ' N.º ' + g.numero : '' }}</dd>
+      </div>
+      <div>
+        <dt>Fecha</dt>
+        <dd>{{ g.fecha | dia }}</dd>
+      </div>
+      <div>
+        <dt>Categoría</dt>
+        <dd>{{ categorias[g.categoria] }}</dd>
+      </div>
+      <div>
+        <dt>RUT del proveedor</dt>
+        <dd>{{ g.rut === null ? 'Sin dato' : (g.rut | rut) }}</dd>
+      </div>
+      <div>
+        <dt>IVA</dt>
+        <dd>{{ g.iva === null ? 'Sin dato' : (g.iva | pesos) }}</dd>
+      </div>
+      <div>
+        <dt>Lo pagó</dt>
+        <dd>{{ g.autor.nombre }}</dd>
+      </div>
+    </dl>
+
+    <h2>Historial</h2>
+    <ol>
+      @for (movimiento of g.historial; track $index) {
+        <li>
+          {{ acciones[movimiento.accion] }} por {{ movimiento.quien }}
+          <span>{{ movimiento.cuando | momento }}</span>
+        </li>
+      }
+    </ol>
+  </article>
+
+  @if (g.sePuedeCambiar) {
+    <div class="acciones">
+      @if (confirmando()) {
+        <p id="pregunta">¿Borrar este gasto? No se puede deshacer.</p>
+        <button
+          type="button"
+          class="boton peligro"
+          aria-describedby="pregunta"
+          [disabled]="borrando()"
+          (click)="borrar()"
+        >
+          Sí, borrar
+        </button>
+        <button #botonCancelar type="button" class="boton secundario" (click)="cancelar()">
+          Cancelar
+        </button>
+      } @else {
+        <a class="boton" [routerLink]="['/gastos', g.id, 'editar']">Editar</a>
+        <button #botonBorrar type="button" class="boton secundario" (click)="confirmar()">
+          Borrar
+        </button>
+      }
+    </div>
+    <p class="falla" role="alert">{{ errorAlBorrar() }}</p>
+  }
+}

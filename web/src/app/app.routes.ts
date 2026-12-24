@@ -1,3 +1,42 @@
 import { Routes } from '@angular/router';
+import { Entrada } from './entrada/entrada';
+import { conSesion, sinSesion, soloTrabajador } from './sesion/guardias';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Cuadra · Rendición de gastos con IA',
+    component: Entrada,
+    canActivate: [sinSesion],
+  },
+  {
+    path: 'gastos',
+    canActivate: [conSesion],
+    children: [
+      {
+        path: '',
+        title: 'Gastos · Cuadra',
+        loadComponent: () => import('./gastos/lista/lista').then((m) => m.Lista),
+      },
+      {
+        path: 'nuevo',
+        title: 'Nuevo gasto · Cuadra',
+        canActivate: [soloTrabajador],
+        loadComponent: () => import('./gastos/formulario/formulario').then((m) => m.Formulario),
+      },
+      {
+        path: ':id',
+        title: 'Gasto · Cuadra',
+        loadComponent: () => import('./gastos/detalle/detalle').then((m) => m.Detalle),
+      },
+      {
+        path: ':id/editar',
+        title: 'Editar gasto · Cuadra',
+        canActivate: [soloTrabajador],
+        loadComponent: () => import('./gastos/formulario/formulario').then((m) => m.Formulario),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import type { Usuario } from '../sesion/usuario';
 import type { DatosGasto, Filtros } from './datos-gasto';
-import { EJEMPLOS } from './ejemplos';
+import { EJEMPLOS, historialDe } from './ejemplos';
 import { diaEnChile, restarDias } from './fechas';
 import { Gasto, type Movimiento } from './gasto.schema';
 
@@ -95,9 +95,11 @@ export class GastosService {
 
   /** Llena el espacio de un visitante nuevo con gastos inventados de los últimos días. */
   async crearEjemplos(espacio: string, venceEn: Date): Promise<void> {
-    const hoy = diaEnChile(new Date());
+    const ahora = new Date();
+    const hoy = diaEnChile(ahora);
     await this.gastos.insertMany(
-      EJEMPLOS.map(({ autor, estado, hace, datos }) => {
+      EJEMPLOS.map((ejemplo) => {
+        const { autor, estado, hace, datos } = ejemplo;
         const fecha = restarDias(hoy, hace);
         return {
           ...datos,
@@ -105,7 +107,7 @@ export class GastosService {
           autor,
           estado,
           fecha,
-          historial: [movimiento('creado', autor.nombre)],
+          historial: historialDe(ejemplo, fecha, ahora),
           venceEn,
         };
       }),

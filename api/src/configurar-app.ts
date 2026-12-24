@@ -19,7 +19,10 @@ export function configurarApp(app: INestApplication): void {
           statusCode: 400,
           message: 'Revisa los datos.',
           errores: Object.fromEntries(
-            problemas.map(({ path, message }) => [String(path?.[0] ?? 'datos'), message]),
+            problemas.map(({ path, message }) => {
+              const campo = path?.[0];
+              return [typeof campo === 'string' ? campo : 'datos', message];
+            }),
           ),
         }),
     }),

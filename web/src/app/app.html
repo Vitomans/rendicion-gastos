@@ -1,20 +1,22 @@
-<main>
-  <h1>Cuadra</h1>
-  <p>Sube una boleta y la IA llena la rendición de gastos por ti.</p>
-
-  <p class="estado" role="status" [class.falla]="estado() === 'sin conexión'">
-    @switch (estado()) {
-      @case ('conectada') {
-        API y base de datos conectadas
-      }
-      @case ('sin conexión') {
-        No se pudo conectar con la API. Prueba de nuevo en unos segundos.
-      }
-      @default {
-        Conectando…
-      }
-    }
-  </p>
-
+@if (usuario(); as u) {
+  <header>
+    <a class="marca" routerLink="/gastos">Cuadra</a>
+    <p>
+      {{ u.nombre }} <span>{{ u.rol }}</span>
+    </p>
+    <div class="botones">
+      <button type="button" class="boton secundario" [disabled]="ocupado()" (click)="cambiarRol()">
+        Ver como {{ otroRol() }}
+      </button>
+      <button type="button" class="boton secundario" [disabled]="ocupado()" (click)="salir()">
+        Salir y borrar
+      </button>
+    </div>
+  </header>
+  <p class="falla" role="alert">{{ error() }}</p>
+  <main>
+    <router-outlet />
+  </main>
+} @else {
   <router-outlet />
-</main>
+}

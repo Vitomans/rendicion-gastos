@@ -1,0 +1,64 @@
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 10vh, 6rem) 1.25rem 3rem;
+}
+
+.marca {
+  margin: 0 0 1.5rem;
+  color: var(--marca);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 6vw, 2.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.bajada {
+  margin: 0.75rem 0 2rem;
+  color: var(--suave);
+  font-size: 1.1rem;
+}
+
+.roles {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.roles button {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.25rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--papel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.roles button:hover {
+  border-color: var(--marca);
+}
+
+.roles strong {
+  color: var(--marca);
+  font-size: 1.1rem;
+}
+
+.roles span,
+.nota {
+  color: var(--suave);
+}
+
+.nota {
+  margin-top: 1.5rem;
+  font-size: 0.9rem;
+}

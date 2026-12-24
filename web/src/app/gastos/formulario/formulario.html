@@ -1,0 +1,116 @@
+<a class="volver" [routerLink]="id() ? ['/gastos', id()] : '/gastos'">Volver</a>
+<h1>{{ id() ? 'Editar gasto' : 'Nuevo gasto' }}</h1>
+
+@if (gasto.isLoading()) {
+  <p role="status">Cargando gasto…</p>
+} @else if (errorAlCargar()) {
+  <p class="falla" role="alert">{{ errorAlCargar() }}</p>
+} @else {
+  <form [formRoot]="formulario">
+    <fieldset>
+      <legend>Documento</legend>
+      @for (tipo of tipos; track tipo[0]) {
+        <label>
+          <input type="radio" [value]="tipo[0]" [formField]="formulario.tipo" />
+          {{ tipo[1] }}
+        </label>
+      }
+    </fieldset>
+
+    <app-campo class="ancho" para="proveedor" etiqueta="Proveedor" [campo]="formulario.proveedor">
+      <input
+        id="proveedor"
+        [formField]="formulario.proveedor"
+        [attr.aria-invalid]="formulario.proveedor().touched() && formulario.proveedor().invalid()"
+        aria-describedby="proveedor-error"
+        type="text"
+        autocomplete="off"
+      />
+    </app-campo>
+    <app-campo para="total" etiqueta="Total" [campo]="formulario.total">
+      <input
+        id="total"
+        [formField]="formulario.total"
+        [attr.aria-invalid]="formulario.total().touched() && formulario.total().invalid()"
+        aria-describedby="total-error"
+        type="text"
+        inputmode="numeric"
+        placeholder="12.500"
+        autocomplete="off"
+      />
+    </app-campo>
+    <app-campo para="fecha" etiqueta="Fecha" [campo]="formulario.fecha">
+      <input
+        id="fecha"
+        [formField]="formulario.fecha"
+        [attr.aria-invalid]="formulario.fecha().touched() && formulario.fecha().invalid()"
+        aria-describedby="fecha-error"
+        type="date"
+      />
+    </app-campo>
+    <app-campo para="categoria" etiqueta="Categoría" [campo]="formulario.categoria">
+      <select
+        id="categoria"
+        [formField]="formulario.categoria"
+        [attr.aria-invalid]="formulario.categoria().touched() && formulario.categoria().invalid()"
+        aria-describedby="categoria-error"
+      >
+        <option value="" disabled>Elige una</option>
+        @for (categoria of categorias; track categoria[0]) {
+          <option [value]="categoria[0]">{{ categoria[1] }}</option>
+        }
+      </select>
+    </app-campo>
+    <app-campo
+      para="numero"
+      etiqueta="Número"
+      [campo]="formulario.numero"
+      [opcional]="!esFactura()"
+    >
+      <input
+        id="numero"
+        [formField]="formulario.numero"
+        [attr.aria-invalid]="formulario.numero().touched() && formulario.numero().invalid()"
+        aria-describedby="numero-error"
+        type="text"
+        autocomplete="off"
+      />
+    </app-campo>
+    <app-campo
+      para="rut"
+      etiqueta="RUT del proveedor"
+      [campo]="formulario.rut"
+      [opcional]="!esFactura()"
+    >
+      <input
+        id="rut"
+        [formField]="formulario.rut"
+        [attr.aria-invalid]="formulario.rut().touched() && formulario.rut().invalid()"
+        aria-describedby="rut-error"
+        type="text"
+        placeholder="12.345.678-5"
+        autocomplete="off"
+      />
+    </app-campo>
+    <app-campo para="iva" etiqueta="IVA" [campo]="formulario.iva" [opcional]="!esFactura()">
+      <input
+        id="iva"
+        [formField]="formulario.iva"
+        [attr.aria-invalid]="formulario.iva().touched() && formulario.iva().invalid()"
+        aria-describedby="iva-error"
+        type="text"
+        inputmode="numeric"
+        placeholder="1.996"
+        autocomplete="off"
+      />
+    </app-campo>
+
+    <div class="acciones">
+      <button type="submit" class="boton" [disabled]="formulario().submitting()">
+        {{ formulario().submitting() ? 'Guardando…' : 'Guardar borrador' }}
+      </button>
+      <a class="boton secundario" [routerLink]="id() ? ['/gastos', id()] : '/gastos'">Cancelar</a>
+    </div>
+    <p class="falla ancho" role="alert">{{ error() }}</p>
+  </form>
+}

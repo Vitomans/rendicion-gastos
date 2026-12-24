@@ -1,9 +1,18 @@
 :root {
-  --fondo: #f6f7f4;
+  --fondo: #f3f5f1;
+  --papel: #ffffff;
   --texto: #1c2a26;
   --suave: #55655f;
+  --borde: #d5dcd6;
   --marca: #0f6b52;
   --error: #a8321f;
+  --radio: 0.75rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
@@ -12,4 +21,138 @@ body {
   color: var(--texto);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+a {
+  color: var(--marca);
+}
+
+:focus-visible {
+  outline: 3px solid var(--marca);
+  outline-offset: 2px;
+}
+
+/* Lo que se repite en varias pantallas */
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--marca);
+  border-radius: 0.5rem;
+  background: var(--marca);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton:hover {
+  filter: brightness(0.92);
+}
+
+.boton.secundario {
+  border-color: var(--borde);
+  background: var(--papel);
+  color: var(--texto);
+}
+
+.boton.peligro {
+  border-color: var(--error);
+  background: var(--error);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}
+
+input:not([type='radio']),
+select {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #8a9891;
+  border-radius: 0.5rem;
+  background: var(--papel);
+  color: inherit;
+  /* Con menos de 16 px, el iPhone acerca la pantalla al tocar el campo */
+  font: inherit;
+  font-size: 1rem;
+}
+
+input[type='radio'] {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--marca);
+}
+
+[aria-invalid='true'] {
+  border-color: var(--error) !important;
+}
+
+.falla {
+  color: var(--error);
+}
+
+.falla:empty {
+  margin-block: 0;
+}
+
+.aviso {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: #fdf0d2;
+}
+
+.vacio {
+  padding: 1.5rem 1rem;
+  text-align: center;
+}
+
+.volver {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  padding-block: 0.5rem;
+}
+
+.estado {
+  padding: 0.1rem 0.6rem;
+  border-radius: 1rem;
+  background: #e6eae7;
+  color: #3d4b46;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.estado[data-estado='enviado'] {
+  background: #dfeafa;
+  color: #1f4f8f;
+}
+
+.estado[data-estado='aprobado'] {
+  background: #d9f0e4;
+  color: #0b5a43;
+}
+
+.estado[data-estado='rechazado'] {
+  background: #fbe3de;
+  color: #8f2817;
 }
