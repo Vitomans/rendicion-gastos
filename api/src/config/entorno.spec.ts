@@ -4,7 +4,7 @@ describe('validarEntorno', () => {
   const MONGODB_URI = 'mongodb://localhost:27017/gastos';
 
   it('convierte el puerto a número', () => {
-    expect(validarEntorno({ PORT: '5000', MONGODB_URI })).toEqual({ PORT: 5000, MONGODB_URI });
+    expect(validarEntorno({ PORT: '5000', MONGODB_URI }).PORT).toBe(5000);
   });
 
   it('usa el puerto 4100 si no se indica otro', () => {

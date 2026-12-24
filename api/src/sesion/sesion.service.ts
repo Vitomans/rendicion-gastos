@@ -1,0 +1,60 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { createHash, randomBytes } from 'node:crypto';
+import { Model, Types } from 'mongoose';
+import { GastosService } from '../gastos/gastos.service';
+import { Sesion } from './sesion.schema';
+import { PERSONAS, Rol, Usuario } from './usuario';
+
+const DURACION = 24 * 60 * 60 * 1000;
+
+const huella = (clave: string) => createHash('sha256').update(clave).digest('hex');
+
+@Injectable()
+export class SesionService {
+  constructor(
+    @InjectModel(Sesion.name) private readonly sesiones: Model<Sesion>,
+    private readonly gastos: GastosService,
+  ) {}
+
+  /**
+   * Abre una sesión. Si el visitante ya tenía una, conserva su espacio: así puede crear un gasto
+   * como trabajador y después mirarlo como jefe. Si no, le crea un espacio con gastos de ejemplo.
+   */
+  async entrar(rol: Rol, claveAnterior?: string) {
+    const anterior = await this.buscar(claveAnterior);
+    const espacio = anterior?.espacio ?? new Types.ObjectId();
+    const venceEn = anterior?.venceEn ?? new Date(Date.now() + DURACION);
+    if (!anterior) await this.gastos.crearEjemplos(espacio.toString(), venceEn);
+
+    const clave = randomBytes(32).toString('base64url');
+    await this.sesiones.create({ _id: huella(clave), espacio, rol, venceEn });
+    if (anterior) await this.sesiones.deleteOne({ _id: anterior._id });
+
+    return { clave, usuario: this.aUsuario({ espacio, rol, venceEn }) };
+  }
+
+  /** Dice de quién es la clave de la cookie, o null si no existe o ya venció. */
+  async usuarioDe(clave?: string): Promise<Usuario | null> {
+    const sesion = await this.buscar(clave);
+    return sesion && this.aUsuario(sesion);
+  }
+
+  /** Cierra la sesión y borra el espacio: los gastos de ese visitante no quedan guardados. */
+  async salir(clave?: string): Promise<void> {
+    const sesion = await this.buscar(clave);
+    if (!sesion) return;
+    await this.sesiones.deleteMany({ espacio: sesion.espacio });
+    await this.gastos.borrarEspacio(sesion.espacio.toString());
+  }
+
+  private async buscar(clave?: string) {
+    if (!clave) return null;
+    // MongoDB puede tardar un minuto en borrar lo vencido, por eso también se revisa la fecha
+    return this.sesiones.findOne({ _id: huella(clave), venceEn: { $gt: new Date() } }).lean();
+  }
+
+  private aUsuario({ espacio, rol, venceEn }: Omit<Sesion, '_id'>): Usuario {
+    return { ...PERSONAS[rol], rol, espacio: espacio.toString(), venceEn };
+  }
+}

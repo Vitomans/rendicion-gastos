@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Entorno, validarEntorno } from './config/entorno';
+import { GastosModule } from './gastos/gastos.module';
 import { SaludModule } from './salud/salud.module';
+import { SesionModule } from './sesion/sesion.module';
 
 @Module({
   imports: [
@@ -15,6 +17,8 @@ import { SaludModule } from './salud/salud.module';
       }),
     }),
     SaludModule,
+    SesionModule,
+    GastosModule,
   ],
 })
 export class AppModule {}

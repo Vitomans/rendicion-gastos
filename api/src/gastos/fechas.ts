@@ -1,0 +1,17 @@
+const DIA = 24 * 60 * 60 * 1000;
+
+/** El día en Chile ("2026-12-24"), sin importar en qué país esté el servidor. */
+export function diaEnChile(momento: Date): string {
+  // El formato de "en-CA" es justo año-mes-día
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Santiago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(momento);
+}
+
+/** Resta días a una fecha "2026-12-24". */
+export function restarDias(fecha: string, dias: number): string {
+  return new Date(Date.parse(fecha) - dias * DIA).toISOString().slice(0, 10);
+}
