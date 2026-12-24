@@ -51,6 +51,18 @@ export const esquemaGasto = z.discriminatedUnion(
 );
 export type DatosGasto = z.infer<typeof esquemaGasto>;
 
+/** Al crear también puede venir la foto que se subió antes. Al editar no se cambia. */
+export const esquemaNuevoGasto = esquemaGasto.and(
+  z.object({
+    foto: z
+      .string()
+      .regex(/^[0-9a-f]{24}$/i, 'esa foto no existe')
+      .nullable()
+      .default(null),
+  }),
+);
+export type NuevoGasto = z.infer<typeof esquemaNuevoGasto>;
+
 export const esquemaRechazo = z.object({
   motivo: z
     .string({ error: 'escribe el motivo' })

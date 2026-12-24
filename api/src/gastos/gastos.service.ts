@@ -1,8 +1,9 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, type QueryFilter, Types, type UpdateQuery } from 'mongoose';
+import { BoletasService } from '../boletas/boletas.service';
 import type { Usuario } from '../sesion/usuario';
-import type { DatosGasto, Filtros } from './datos-gasto';
+import type { DatosGasto, Filtros, NuevoGasto } from './datos-gasto';
 import { EJEMPLOS, historialDe } from './ejemplos';
 import { diaEnChile, restarDias } from './fechas';
 import { Gasto, type Movimiento } from './gasto.schema';
@@ -41,7 +42,7 @@ function permisosDe(gasto: Gasto, usuario: Usuario) {
 }
 
 function aRespuesta(gasto: Gasto, usuario: Usuario, otros: GastoARevisar[]) {
-  const { _id, espacio: _espacio, venceEn: _venceEn, ...datos } = gasto;
+  const { _id, espacio: _espacio, venceEn: _venceEn, foto, ...datos } = gasto;
   const avisos = revisar(gasto, otros, new Date());
   const repetido = avisos.some((a) => a.regla === 'repetido')
     ? buscarRepetido(gasto, otros)
@@ -50,6 +51,7 @@ function aRespuesta(gasto: Gasto, usuario: Usuario, otros: GastoARevisar[]) {
   return {
     id: _id.toString(),
     ...datos,
+    tieneFoto: Boolean(foto),
     avisos,
     /** El otro gasto con el mismo documento, solo si este usuario lo puede abrir */
     repetidoDe: repetido && puedeVerlo ? repetido._id.toString() : null,
@@ -59,7 +61,10 @@ function aRespuesta(gasto: Gasto, usuario: Usuario, otros: GastoARevisar[]) {
 
 @Injectable()
 export class GastosService {
-  constructor(@InjectModel(Gasto.name) private readonly gastos: Model<Gasto>) {}
+  constructor(
+    @InjectModel(Gasto.name) private readonly gastos: Model<Gasto>,
+    private readonly boletas: BoletasService,
+  ) {}
 
   async listar(usuario: Usuario, filtros: Filtros) {
     const [encontrados, otros] = await Promise.all([
@@ -74,19 +79,23 @@ export class GastosService {
   }
 
   async ver(usuario: Usuario, id: string) {
-    const gasto = await this.gastos.findOne({ ...visiblesPara(usuario), _id: id }).lean();
-    // Mismo mensaje si no existe o si es de otra persona: así no se revela que existe
-    if (!gasto) throw new NotFoundException('No encontramos ese gasto.');
-    return this.responder(gasto, usuario);
+    return this.responder(await this.buscar(usuario, id), usuario);
   }
 
-  async crear(usuario: Usuario, datos: DatosGasto) {
+  async verFoto(usuario: Usuario, id: string) {
+    const { foto } = await this.buscar(usuario, id);
+    if (!foto) throw new NotFoundException('Este gasto no tiene foto.');
+    return this.boletas.ver(foto);
+  }
+
+  async crear(usuario: Usuario, { foto, ...datos }: NuevoGasto) {
     const espacio = new Types.ObjectId(usuario.espacio);
     if ((await this.gastos.countDocuments({ espacio })) >= MAXIMO_POR_ESPACIO) {
       throw new ConflictException(`Esta demo guarda hasta ${MAXIMO_POR_ESPACIO} gastos.`);
     }
     const gasto = await this.gastos.create({
       ...datos,
+      foto: foto && (await this.boletas.usar(usuario, foto)),
       espacio,
       autor: { id: usuario.id, nombre: usuario.nombre },
       historial: [movimiento('creado', usuario.nombre)],
@@ -136,7 +145,7 @@ export class GastosService {
   }
 
   async borrar(usuario: Usuario, id: string): Promise<void> {
-    const { deletedCount } = await this.gastos.deleteOne({
+    const borrado = await this.gastos.findOneAndDelete({
       ...visiblesPara(usuario),
       _id: id,
       'autor.id': usuario.id,
@@ -144,7 +153,10 @@ export class GastosService {
       // Lo que el jefe ya vio no se borra: se perdería el historial
       'historial.accion': { $ne: 'enviado' },
     });
-    if (deletedCount) return;
+    if (borrado) {
+      if (borrado.foto) await this.boletas.borrar(borrado.foto);
+      return;
+    }
     await this.ver(usuario, id);
     throw new ConflictException('Solo se puede borrar un borrador que nunca se envió.');
   }
@@ -171,7 +183,14 @@ export class GastosService {
   }
 
   async borrarEspacio(espacio: string): Promise<void> {
-    await this.gastos.deleteMany({ espacio });
+    await Promise.all([this.gastos.deleteMany({ espacio }), this.boletas.borrarEspacio(espacio)]);
+  }
+
+  private async buscar(usuario: Usuario, id: string): Promise<Gasto> {
+    const gasto = await this.gastos.findOne({ ...visiblesPara(usuario), _id: id }).lean();
+    // Mismo mensaje si no existe o si es de otra persona: así no se revela que existe
+    if (!gasto) throw new NotFoundException('No encontramos ese gasto.');
+    return gasto;
   }
 
   /**

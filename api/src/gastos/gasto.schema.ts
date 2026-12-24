@@ -85,6 +85,10 @@ export class Gasto {
   @Prop({ type: String, required: true, enum: CATEGORIAS })
   categoria: Categoria;
 
+  /** La foto del documento, si se escaneó. Está en la colección "fotos". */
+  @Prop({ type: SchemaTypes.ObjectId, default: null })
+  foto: Types.ObjectId | null;
+
   @Prop({ type: String, required: true, enum: ESTADOS, default: 'borrador' })
   estado: Estado;
 

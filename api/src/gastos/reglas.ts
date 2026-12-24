@@ -35,7 +35,7 @@ export interface Aviso {
   mensaje: string;
 }
 
-const enPesos = (monto: number) =>
+export const enPesos = (monto: number) =>
   `$${new Intl.NumberFormat('es-CL', { useGrouping: true }).format(monto)}`;
 
 export function revisarLimite(categoria: Categoria, total: number): string | null {

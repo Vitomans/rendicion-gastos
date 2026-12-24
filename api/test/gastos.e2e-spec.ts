@@ -372,12 +372,15 @@ describe('Sesión y gastos', () => {
     });
   });
 
-  it.each(['Sesion', 'Gasto'])('MongoDB borra solo cada %s al vencer', async (modelo) => {
-    const indices = await conexion.model(modelo).collection.indexes();
-    expect(indices).toContainEqual(
-      expect.objectContaining({ key: { venceEn: 1 }, expireAfterSeconds: 0 }),
-    );
-  });
+  it.each(['Sesion', 'Gasto', 'Foto', 'Cuota'])(
+    'MongoDB borra solo cada %s al vencer',
+    async (modelo) => {
+      const indices = await conexion.model(modelo).collection.indexes();
+      expect(indices).toContainEqual(
+        expect.objectContaining({ key: { venceEn: 1 }, expireAfterSeconds: 0 }),
+      );
+    },
+  );
 
   it('los gastos vencen junto con la sesión', async () => {
     const persona = await visitante('trabajador');
