@@ -1,0 +1,15 @@
+:root {
+  --fondo: #f6f7f4;
+  --texto: #1c2a26;
+  --suave: #55655f;
+  --marca: #0f6b52;
+  --error: #a8321f;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}

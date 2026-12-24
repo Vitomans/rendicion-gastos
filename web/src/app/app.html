@@ -1,0 +1,20 @@
+<main>
+  <h1>Cuadra</h1>
+  <p>Sube una boleta y la IA llena la rendición de gastos por ti.</p>
+
+  <p class="estado" role="status" [class.falla]="estado() === 'sin conexión'">
+    @switch (estado()) {
+      @case ('conectada') {
+        API y base de datos conectadas
+      }
+      @case ('sin conexión') {
+        No se pudo conectar con la API. Prueba de nuevo en unos segundos.
+      }
+      @default {
+        Conectando…
+      }
+    }
+  </p>
+
+  <router-outlet />
+</main>
