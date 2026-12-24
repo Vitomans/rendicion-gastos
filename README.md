@@ -1,6 +1,6 @@
 # Cuadra · Rendición de gastos con IA
 
-> **En construcción.** Por ahora el trabajador escribe sus gastos a mano y los envía, el sistema avisa lo que parece raro y el jefe aprueba o rechaza. Falta la lectura con IA.
+> **En construcción.** Ya se puede escanear una boleta, revisar lo que leyó la IA, enviarla y aprobarla. Faltan la planilla Excel, los reportes y las automatizaciones.
 
 Un trabajador sube la foto de una boleta, la IA lee los datos, el sistema revisa las reglas y una persona aprueba. Es un proyecto de demostración con datos inventados.
 
@@ -9,6 +9,7 @@ Un trabajador sube la foto de una boleta, la IA lee los datos, el sistema revisa
 - **Página:** Angular y TypeScript
 - **API:** NestJS y Mongoose
 - **Base de datos:** MongoDB
+- **IA:** LangChain con un modelo de visión (Qwen 3.8) en Groq
 - **Tests:** Jest y Supertest en la API, Vitest en la página y Playwright para el recorrido completo
 
 ## Cómo correrlo en local
@@ -31,7 +32,11 @@ npm install
 npm run dev
 ```
 
+Así las boletas se leen "de mentira": la respuesta es siempre la misma. Para usar IA de verdad, crea una clave gratis en [Groq](https://console.groq.com/keys) y en `api/.env` pon `LECTOR=groq` y tu `GROQ_API_KEY`.
+
 ## Tests
+
+Ninguno usa la IA de verdad.
 
 Necesitan MongoDB encendido, menos los unitarios.
 
@@ -50,6 +55,13 @@ cd web && npx playwright install chromium && npm run e2e   # todo junto, en un n
 - **Todas las rutas piden sesión**, salvo las marcadas como públicas. Si alguien agrega una ruta y olvida protegerla, queda cerrada.
 - **Las reglas avisan y las personas deciden.** Documento repetido, sobre el límite, fecha vieja, RUT inválido o IVA que no calza: cada regla es una función sin base de datos, fácil de probar, y ninguna impide enviar.
 - **Aprobar es un solo paso en MongoDB.** La condición ("está enviado y no es mío") va en la misma operación que el cambio: si dos personas revisan a la vez, solo vale la primera.
+- **La IA lee y el código decide.** La IA solo copia lo que ve. Después, el código revisa cada dato: si el RUT, la fecha o el IVA no calzan, lo marca para que la persona lo mire. Si la IA toma el efectivo como total, lo corrige con el vuelto.
+- **Lo que no se ve queda vacío.** Un campo malo se descarta solo, sin perder la lectura entera.
+- **Si la IA falla, se sigue a mano.** La foto ya quedó guardada y el formulario se abre igual, con la explicación.
+- **La cuota gratis se reparte.** Hay un tope de lecturas por visitante y otro por día. Revisar el tope y sumar es un solo paso en MongoDB, así dos pedidos a la vez no se lo saltan. LangChain no reintenta, porque cada intento gastaría cuota.
+- **La foto se achica en el navegador.** Pesa menos, y al dibujarla de nuevo pierde los datos ocultos, como el lugar donde se sacó. La API reconoce la imagen por sus primeros bytes y no por su nombre.
+- **El lector se puede cambiar.** NestJS entrega el de Groq o el de mentira según el `.env`, y el resto de la API no se entera.
+- **Las boletas de ejemplo no gastan cuota.** La página las dibuja con la fecha de ayer y la API ya tiene guardado lo que la IA leyó en ellas.
 - **La API decide y la página ayuda.** El formulario revisa los campos para avisar rápido, pero la API vuelve a revisar todo.
 
 ## Licencia
