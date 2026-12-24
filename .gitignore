@@ -1,0 +1,18 @@
+# Dependencias
+node_modules/
+
+# Código compilado y caché de Angular
+dist/
+.angular/
+
+# Variables de entorno (solo se sube el .env.example)
+.env*
+!.env.example
+
+# Tests
+coverage/
+
+# Varios
+.DS_Store
+*.log
+*.tsbuildinfo
