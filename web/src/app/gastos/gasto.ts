@@ -43,7 +43,16 @@ export interface Gasto extends DatosGasto {
   id: string;
   estado: Estado;
   autor: { id: string; nombre: string };
-  historial: { accion: keyof typeof ACCIONES; quien: string; cuando: string }[];
-  /** Lo decide la API: es propio y sigue en borrador */
-  sePuedeCambiar: boolean;
+  historial: {
+    accion: keyof typeof ACCIONES;
+    quien: string;
+    cuando: string;
+    motivo: string | null;
+  }[];
+  /** Lo que las reglas de la API encontraron raro. Avisan, pero no impiden enviar ni aprobar. */
+  avisos: { regla: string; mensaje: string }[];
+  /** El otro gasto con el mismo documento, si se puede abrir */
+  repetidoDe: string | null;
+  /** Qué puede hacer con este gasto quien lo está mirando. Lo decide la API. */
+  permisos: { editar: boolean; borrar: boolean; enviar: boolean; revisar: boolean };
 }

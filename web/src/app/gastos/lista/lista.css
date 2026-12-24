@@ -74,3 +74,13 @@ li > a:not(.vacio a):focus-visible {
 .estado {
   justify-self: end;
 }
+
+.con-avisos {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: #fdf0d2;
+  color: #6b4700;
+  font-weight: 600;
+}

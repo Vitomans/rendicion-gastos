@@ -10,7 +10,7 @@
     Estado
     <select (change)="filtrar('estado', $event)">
       <option value="">Todos</option>
-      @for (opcion of estados; track opcion[0]) {
+      @for (opcion of estados(); track opcion[0]) {
         <option [value]="opcion[0]" [selected]="opcion[0] === estado()">{{ opcion[1] }}</option>
       }
     </select>
@@ -54,6 +54,11 @@
             {{ gasto.fecha | dia }} · {{ nombreCategoria[gasto.categoria] }}
             @if (esJefe()) {
               · {{ gasto.autor.nombre }}
+            }
+            @if (gasto.avisos.length) {
+              <span class="con-avisos">
+                {{ gasto.avisos.length }} {{ gasto.avisos.length === 1 ? 'aviso' : 'avisos' }}
+              </span>
             }
           </span>
           <span class="estado" [attr.data-estado]="gasto.estado">

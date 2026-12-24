@@ -1,5 +1,8 @@
 <a class="volver" routerLink="/gastos">Volver a la lista</a>
 
+<p class="mensaje" role="status">{{ mensaje() }}</p>
+<p class="falla" role="alert">{{ error() }}</p>
+
 @if (gasto.isLoading()) {
   <p role="status">Cargando gasto…</p>
 } @else if (errorAlCargar()) {
@@ -9,10 +12,35 @@
   @let g = gasto.value();
   <article>
     <div class="titulo">
-      <h1>{{ g.proveedor }}</h1>
+      <h1 tabindex="-1">{{ g.proveedor }}</h1>
       <span class="estado" [attr.data-estado]="g.estado">{{ estados[g.estado] }}</span>
     </div>
     <p class="total">{{ g.total | pesos }}</p>
+
+    @if (motivoDelRechazo(); as motivo) {
+      <div class="cuadro rechazo">
+        <h2>Por qué se rechazó</h2>
+        <p>{{ motivo }}</p>
+        @if (g.permisos.editar) {
+          <p>Puedes corregirlo y enviarlo de nuevo.</p>
+        }
+      </div>
+    }
+    @if (g.avisos.length) {
+      <div class="cuadro avisos">
+        <h2>Para revisar</h2>
+        <ul>
+          @for (aviso of g.avisos; track aviso.regla) {
+            <li>
+              {{ aviso.mensaje }}
+              @if (aviso.regla === 'repetido' && g.repetidoDe) {
+                <a [routerLink]="['/gastos', g.repetidoDe]">Ver el otro</a>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
 
     <dl>
       <div>
@@ -47,34 +75,101 @@
         <li>
           {{ acciones[movimiento.accion] }} por {{ movimiento.quien }}
           <span>{{ movimiento.cuando | momento }}</span>
+          @if (movimiento.motivo) {
+            <span>Motivo: {{ movimiento.motivo }}</span>
+          }
         </li>
       }
     </ol>
   </article>
 
-  @if (g.sePuedeCambiar) {
-    <div class="acciones">
-      @if (confirmando()) {
+  @switch (paso()) {
+    @case ('borrar') {
+      <div class="acciones">
         <p id="pregunta">¿Borrar este gasto? No se puede deshacer.</p>
         <button
           type="button"
           class="boton peligro"
           aria-describedby="pregunta"
-          [disabled]="borrando()"
+          [disabled]="ocupado()"
           (click)="borrar()"
         >
           Sí, borrar
         </button>
-        <button #botonCancelar type="button" class="boton secundario" (click)="cancelar()">
+        <button
+          id="cancelar"
+          type="button"
+          class="boton secundario"
+          (click)="irA('elegir', '#borrar')"
+        >
           Cancelar
         </button>
-      } @else {
-        <a class="boton" [routerLink]="['/gastos', g.id, 'editar']">Editar</a>
-        <button #botonBorrar type="button" class="boton secundario" (click)="confirmar()">
-          Borrar
+      </div>
+    }
+    @case ('rechazar') {
+      <form class="acciones" novalidate (submit)="rechazar($event)">
+        <div class="motivo">
+          <label for="motivo">Motivo del rechazo</label>
+          <textarea
+            #campoMotivo
+            id="motivo"
+            rows="3"
+            maxlength="300"
+            aria-describedby="motivo-error"
+            [attr.aria-invalid]="faltaMotivo()"
+            [value]="motivo()"
+            (input)="motivo.set(campoMotivo.value); faltaMotivo.set(false)"
+          ></textarea>
+          <p id="motivo-error" class="falla">
+            {{ faltaMotivo() ? 'Escribe el motivo, para que sepa qué corregir.' : '' }}
+          </p>
+        </div>
+        <button type="submit" class="boton peligro" [disabled]="ocupado()">Rechazar gasto</button>
+        <button type="button" class="boton secundario" (click)="irA('elegir', '#rechazar')">
+          Cancelar
         </button>
-      }
-    </div>
-    <p class="falla" role="alert">{{ errorAlBorrar() }}</p>
+      </form>
+    }
+    @default {
+      <div class="acciones">
+        @if (g.permisos.enviar) {
+          <button type="button" class="boton" [disabled]="ocupado()" (click)="enviar()">
+            Enviar a revisión
+          </button>
+        }
+        @if (g.permisos.editar) {
+          <a
+            class="boton"
+            [class.secundario]="g.permisos.enviar"
+            [routerLink]="['/gastos', g.id, 'editar']"
+          >
+            {{ g.estado === 'rechazado' ? 'Corregir' : 'Editar' }}
+          </a>
+        }
+        @if (g.permisos.borrar) {
+          <button
+            id="borrar"
+            type="button"
+            class="boton secundario"
+            (click)="irA('borrar', '#cancelar')"
+          >
+            Borrar
+          </button>
+        }
+        @if (g.permisos.revisar) {
+          <button type="button" class="boton" [disabled]="ocupado()" (click)="aprobar()">
+            Aprobar
+          </button>
+          <button
+            id="rechazar"
+            type="button"
+            class="boton secundario"
+            (click)="irA('rechazar', '#motivo')"
+          >
+            Rechazar
+          </button>
+        }
+      </div>
+    }
   }
 }

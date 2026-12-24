@@ -20,12 +20,15 @@ export class Lista {
   readonly estado = input<string>();
   readonly categoria = input<string>();
 
-  protected readonly estados = Object.entries(ESTADOS);
   protected readonly categorias = Object.entries(CATEGORIAS);
   protected readonly nombreEstado = ESTADOS;
   protected readonly nombreCategoria = CATEGORIAS;
 
   protected readonly esJefe = computed(() => this.usuario()?.rol === 'jefe');
+  /** El jefe no ve borradores, así que ese filtro no le sirve. */
+  protected readonly estados = computed(() =>
+    Object.entries(ESTADOS).filter(([estado]) => !this.esJefe() || estado !== 'borrador'),
+  );
   protected readonly hayFiltros = computed(() => !!this.estado() || !!this.categoria());
 
   /** Se pide de nuevo sola cuando cambian los filtros o el rol. */

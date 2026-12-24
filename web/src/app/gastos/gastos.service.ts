@@ -16,6 +16,18 @@ export class GastosService {
     return this.http.put<Gasto>(`/api/gastos/${id}`, datos);
   }
 
+  enviar(id: string): Observable<Gasto> {
+    return this.http.post<Gasto>(`/api/gastos/${id}/enviar`, {});
+  }
+
+  aprobar(id: string): Observable<Gasto> {
+    return this.http.post<Gasto>(`/api/gastos/${id}/aprobar`, {});
+  }
+
+  rechazar(id: string, motivo: string): Observable<Gasto> {
+    return this.http.post<Gasto>(`/api/gastos/${id}/rechazar`, { motivo });
+  }
+
   borrar(id: string): Observable<unknown> {
     return this.http.delete(`/api/gastos/${id}`);
   }

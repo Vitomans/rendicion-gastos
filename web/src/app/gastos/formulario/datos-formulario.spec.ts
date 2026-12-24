@@ -14,7 +14,9 @@ const gasto: Gasto = {
   estado: 'borrador',
   autor: { id: 'camila', nombre: 'Camila Soto' },
   historial: [],
-  sePuedeCambiar: true,
+  avisos: [],
+  repetidoDe: null,
+  permisos: { editar: true, borrar: true, enviar: true, revisar: false },
 };
 
 describe('datos del formulario', () => {

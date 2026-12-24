@@ -47,7 +47,7 @@ export class Formulario {
   protected readonly errorAlCargar = computed(() => {
     const error = this.gasto.error();
     if (error) return mensajeDeError(error);
-    const cambiable = !this.gasto.hasValue() || this.gasto.value().sePuedeCambiar;
+    const cambiable = !this.gasto.hasValue() || this.gasto.value().permisos.editar;
     return cambiable ? '' : 'Este gasto ya se envió y no se puede cambiar.';
   });
 
