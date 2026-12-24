@@ -11,6 +11,8 @@ dist/
 
 # Tests
 coverage/
+test-results/
+playwright-report/
 
 # Varios
 .DS_Store
