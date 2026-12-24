@@ -1,5 +1,16 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   form,
   FormField,
@@ -14,7 +25,8 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { mensajeDeError } from '../../mensaje-de-error';
 import { leerPesos } from '../formatos';
-import { CATEGORIAS, Gasto, TIPOS } from '../gasto';
+import { Foto } from '../foto';
+import { CATEGORIAS, Gasto, Lectura, TIPOS } from '../gasto';
 import { GastosService } from '../gastos.service';
 import { Campo } from './campo';
 import { aDatos, aFormulario, DatosFormulario, formularioVacio } from './datos-formulario';
@@ -22,10 +34,10 @@ import { aDatos, aFormulario, DatosFormulario, formularioVacio } from './datos-f
 const RUT = /^(\d{1,2}(\.\d{3}){2}|\d{7,8})-[\dkK]$/;
 const TOTAL_MAXIMO = 99_999_999;
 
-/** Sirve para crear (/gastos/nuevo) y para editar (/gastos/:id/editar). */
+/** Sirve para crear (dentro de Nuevo) y para editar (/gastos/:id/editar). */
 @Component({
   selector: 'app-formulario',
-  imports: [Campo, FormField, FormRoot, RouterLink],
+  imports: [Campo, Foto, FormField, FormRoot, RouterLink],
   styleUrl: './formulario.css',
   templateUrl: './formulario.html',
 })
@@ -35,6 +47,13 @@ export class Formulario {
 
   /** Viene en la dirección solo al editar. */
   readonly id = input<string>();
+  /** Lo que se leyó de la foto. Viene solo al crear, si se usó el escáner. */
+  readonly lectura = input<Lectura | null>(null);
+  /** Dirección de la foto recién subida */
+  readonly foto = input('');
+  readonly otraFoto = output<void>();
+
+  private readonly titulo = viewChild<ElementRef<HTMLElement>>('titulo');
 
   protected readonly tipos = Object.entries(TIPOS);
   protected readonly categorias = Object.entries(CATEGORIAS);
@@ -51,10 +70,40 @@ export class Formulario {
     return cambiable ? '' : 'Este gasto ya se envió y no se puede cambiar.';
   });
 
-  /** Los campos parten vacíos y se llenan solos cuando llega el gasto que se va a editar. */
-  private readonly datos = linkedSignal<DatosFormulario>(() =>
-    this.gasto.hasValue() ? aFormulario(this.gasto.value()) : formularioVacio(),
-  );
+  protected readonly fotoVisible = computed(() => {
+    if (this.foto()) return this.foto();
+    return this.gasto.hasValue() && this.gasto.value().tieneFoto
+      ? `/api/gastos/${this.id()}/foto`
+      : '';
+  });
+  /** Qué hacer con lo que leyó la IA */
+  protected readonly ayuda = computed(() => {
+    const lectura = this.lectura();
+    if (!lectura) return '';
+    if (lectura.problema) return lectura.problema;
+    return Object.keys(lectura.dudas).length
+      ? 'La IA leyó la foto, pero hay algo que revisar. Está marcado abajo.'
+      : 'La IA llenó los datos. Compáralos con la foto antes de guardar.';
+  });
+
+  /** Los campos parten vacíos, con lo que leyó la IA o con el gasto que se va a editar. */
+  private readonly iniciales = computed<DatosFormulario>(() => {
+    if (this.gasto.hasValue()) return aFormulario(this.gasto.value());
+    const leido = this.lectura()?.datos;
+    return leido ? aFormulario(leido) : formularioVacio();
+  });
+  private readonly datos = linkedSignal(() => this.iniciales());
+  /** Cada duda se muestra mientras el campo siga como lo leyó la IA. */
+  protected readonly dudas = computed<Lectura['dudas']>(() => {
+    const [inicial, actual] = [this.iniciales(), this.datos()];
+    const dudas = Object.entries(this.lectura()?.dudas ?? {});
+    return Object.fromEntries(
+      dudas.filter(([campo]) => {
+        const clave = campo as keyof DatosFormulario;
+        return inicial[clave] === actual[clave];
+      }),
+    );
+  });
   protected readonly esFactura = computed(() => this.datos().tipo === 'factura');
 
   // Estas revisiones ayudan a quien escribe. La API vuelve a revisar todo.
@@ -90,12 +139,21 @@ export class Formulario {
     },
   );
 
+  constructor() {
+    // El formulario reemplaza al escáner: el foco va al título para que se lea lo que pasó
+    afterNextRender(() => {
+      if (!this.id()) this.titulo()?.nativeElement.focus();
+    });
+  }
+
   private async guardar(): Promise<TreeValidationResult> {
     this.error.set('');
     const id = this.id();
     const datos = aDatos(this.datos());
     try {
-      const pedido = id ? this.servicio.editar(id, datos) : this.servicio.crear(datos);
+      const pedido = id
+        ? this.servicio.editar(id, datos)
+        : this.servicio.crear(datos, this.lectura()?.foto);
       const guardado = await firstValueFrom(pedido);
       await this.router.navigate(['/gastos', guardado.id]);
       return undefined;

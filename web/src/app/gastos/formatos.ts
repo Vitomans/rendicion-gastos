@@ -31,6 +31,12 @@ export function hoyEnChile(): string {
   }).format(new Date());
 }
 
+export function ayerEnChile(): string {
+  const ayer = new Date(hoyEnChile());
+  ayer.setUTCDate(ayer.getUTCDate() - 1);
+  return ayer.toISOString().slice(0, 10);
+}
+
 @Pipe({ name: 'pesos' })
 export class PesosPipe implements PipeTransform {
   transform = enPesos;

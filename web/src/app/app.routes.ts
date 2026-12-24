@@ -23,7 +23,7 @@ export const routes: Routes = [
         path: 'nuevo',
         title: 'Nuevo gasto · Cuadra',
         canActivate: [soloTrabajador],
-        loadComponent: () => import('./gastos/formulario/formulario').then((m) => m.Formulario),
+        loadComponent: () => import('./gastos/nuevo/nuevo').then((m) => m.Nuevo),
       },
       {
         path: ':id',

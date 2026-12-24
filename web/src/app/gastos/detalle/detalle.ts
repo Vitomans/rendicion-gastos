@@ -13,13 +13,14 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
 import { mensajeDeError } from '../../mensaje-de-error';
+import { Foto } from '../foto';
 import { DiaPipe, MomentoPipe, PesosPipe, RutPipe } from '../formatos';
 import { ACCIONES, CATEGORIAS, ESTADOS, Gasto, TIPOS } from '../gasto';
 import { GastosService } from '../gastos.service';
 
 @Component({
   selector: 'app-detalle',
-  imports: [RouterLink, DiaPipe, MomentoPipe, PesosPipe, RutPipe],
+  imports: [Foto, RouterLink, DiaPipe, MomentoPipe, PesosPipe, RutPipe],
   styleUrl: './detalle.css',
   templateUrl: './detalle.html',
 })

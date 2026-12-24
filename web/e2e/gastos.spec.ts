@@ -1,28 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
-
-async function entrar(page: Page, rol: 'trabajador' | 'jefe') {
-  await page.goto('/');
-  await page.getByRole('button', { name: `Entrar como ${rol}` }).click();
-  await expect(page).toHaveURL('/gastos');
-}
+import { enLaLista, entrar, verComo } from './pasos';
 
 async function crearBoleta(page: Page, proveedor: string) {
   await page.getByRole('link', { name: 'Nuevo gasto' }).click();
+  await page.getByRole('button', { name: 'Escribir a mano' }).click();
   await page.getByLabel('Proveedor', { exact: true }).fill(proveedor);
   await page.getByLabel('Total').fill('12.500');
   await page.getByLabel('Categoría').selectOption({ label: 'Alimentación' });
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
   await expect(page.getByRole('heading', { name: proveedor })).toBeVisible();
 }
-
-async function verComo(page: Page, rol: 'trabajador' | 'jefe') {
-  await page.getByRole('button', { name: `Ver como ${rol}` }).click();
-  const titulo = rol === 'jefe' ? 'Gastos del equipo' : 'Mis gastos';
-  await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
-}
-
-const enLaLista = (page: Page, proveedor: string) =>
-  page.getByRole('listitem').filter({ hasText: proveedor });
 
 test('el trabajador envía, el jefe rechaza, se corrige y el jefe aprueba', async ({ page }) => {
   await entrar(page, 'trabajador');
@@ -107,6 +94,7 @@ test('edita y borra un borrador', async ({ page }) => {
 test('la factura pide más datos y el foco va al primer error', async ({ page }) => {
   await entrar(page, 'trabajador');
   await page.getByRole('link', { name: 'Nuevo gasto' }).click();
+  await page.getByRole('button', { name: 'Escribir a mano' }).click();
   await page.getByLabel('Factura').check();
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
 

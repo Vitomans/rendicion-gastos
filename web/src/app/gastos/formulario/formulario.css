@@ -43,3 +43,39 @@ fieldset label {
   flex-wrap: wrap;
   gap: 0.75rem;
 }
+
+h1:focus {
+  outline: none;
+}
+
+.ayuda {
+  margin: 0.5rem 0 0;
+}
+
+.duda {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--duda);
+  font-size: 0.9rem;
+}
+
+.foto {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+/* Con espacio, la foto queda al lado y acompaña al bajar */
+@media (min-width: 48rem) {
+  .con-foto {
+    display: grid;
+    grid-template-columns: 20rem 1fr;
+    align-items: start;
+    gap: 1.25rem;
+  }
+
+  .foto {
+    position: sticky;
+    top: 1rem;
+  }
+}

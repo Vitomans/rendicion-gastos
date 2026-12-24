@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { FieldTree } from '@angular/forms/signals';
 
 /** La etiqueta y el error que rodean a cada campo. El campo va adentro y lleva el id que se indica en "para". */
@@ -12,10 +12,8 @@ import { FieldTree } from '@angular/forms/signals';
       }
     </label>
     <ng-content />
-    <p class="falla" [id]="para() + '-error'">
-      @if (campo()().touched()) {
-        {{ campo()().errors()[0]?.message }}
-      }
+    <p class="falla" [class.duda]="!error()" [id]="para() + '-error'">
+      {{ error() || duda() }}
     </p>
   `,
   styles: `
@@ -32,6 +30,10 @@ import { FieldTree } from '@angular/forms/signals';
       margin: 0.25rem 0 0;
       font-size: 0.9rem;
     }
+
+    .duda {
+      color: var(--duda);
+    }
   `,
 })
 export class Campo {
@@ -40,4 +42,11 @@ export class Campo {
   readonly etiqueta = input.required<string>();
   readonly campo = input.required<FieldTree<string>>();
   readonly opcional = input(false);
+  /** Qué revisar de lo que leyó la IA */
+  readonly duda = input<string>();
+
+  protected readonly error = computed(() => {
+    const campo = this.campo()();
+    return campo.touched() ? campo.errors()[0]?.message : undefined;
+  });
 }

@@ -39,9 +39,21 @@ export interface DatosGasto {
   categoria: Categoria;
 }
 
+/** Lo que se leyó de una foto. Lo que no se pudo leer viene en null. */
+export interface Lectura {
+  /** El id de la foto que quedó guardada */
+  foto: string;
+  datos: ({ [Campo in keyof DatosGasto]: DatosGasto[Campo] | null } & { tipo: Tipo }) | null;
+  /** Qué conviene revisar, por campo */
+  dudas: Partial<Record<keyof DatosGasto, string>>;
+  /** Por qué no se pudo leer. Es null si se leyó. */
+  problema: string | null;
+}
+
 export interface Gasto extends DatosGasto {
   id: string;
   estado: Estado;
+  tieneFoto: boolean;
   autor: { id: string; nombre: string };
   historial: {
     accion: keyof typeof ACCIONES;
