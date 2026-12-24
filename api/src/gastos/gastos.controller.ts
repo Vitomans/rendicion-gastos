@@ -6,11 +6,13 @@ import {
   esquemaFiltros,
   esquemaGasto,
   esquemaId,
+  esquemaRechazo,
   type Filtros,
+  type Rechazo,
 } from './datos-gasto';
 import { GastosService } from './gastos.service';
 
-// El trabajador rinde gastos y el jefe los revisa: por eso crear, editar y borrar son del trabajador
+// El trabajador rinde gastos y el jefe los revisa
 @Controller('gastos')
 export class GastosController {
   constructor(private readonly gastos: GastosService) {}
@@ -39,6 +41,31 @@ export class GastosController {
     @Body({ schema: esquemaGasto }) datos: DatosGasto,
   ) {
     return this.gastos.editar(usuario, id, datos);
+  }
+
+  @Post(':id/enviar')
+  @HttpCode(200)
+  @SoloRoles('trabajador')
+  enviar(@UsuarioActual() usuario: Usuario, @Param('id', { schema: esquemaId }) id: string) {
+    return this.gastos.enviar(usuario, id);
+  }
+
+  @Post(':id/aprobar')
+  @HttpCode(200)
+  @SoloRoles('jefe')
+  aprobar(@UsuarioActual() usuario: Usuario, @Param('id', { schema: esquemaId }) id: string) {
+    return this.gastos.resolver(usuario, id, null);
+  }
+
+  @Post(':id/rechazar')
+  @HttpCode(200)
+  @SoloRoles('jefe')
+  rechazar(
+    @UsuarioActual() usuario: Usuario,
+    @Param('id', { schema: esquemaId }) id: string,
+    @Body({ schema: esquemaRechazo }) { motivo }: Rechazo,
+  ) {
+    return this.gastos.resolver(usuario, id, motivo);
   }
 
   @Delete(':id')

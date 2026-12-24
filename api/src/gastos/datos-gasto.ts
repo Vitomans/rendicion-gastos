@@ -51,6 +51,15 @@ export const esquemaGasto = z.discriminatedUnion(
 );
 export type DatosGasto = z.infer<typeof esquemaGasto>;
 
+export const esquemaRechazo = z.object({
+  motivo: z
+    .string({ error: 'escribe el motivo' })
+    .trim()
+    .min(1, 'escribe el motivo')
+    .max(300, 'el motivo es demasiado largo'),
+});
+export type Rechazo = z.infer<typeof esquemaRechazo>;
+
 export const esquemaFiltros = z.object({
   estado: z.enum(ESTADOS, { error: 'ese estado no existe' }).optional(),
   categoria: z.enum(CATEGORIAS, { error: 'esa categoría no existe' }).optional(),

@@ -12,6 +12,8 @@ export interface Ejemplo {
   estado: Estado;
   /** Cuántos días antes de hoy fue el gasto */
   hace: number;
+  /** Solo en los rechazados */
+  motivo?: string;
   datos: Omit<DatosGasto, 'fecha'>;
 }
 
@@ -72,6 +74,7 @@ export const EJEMPLOS: Ejemplo[] = [
     autor: CAMILA,
     estado: 'rechazado',
     hace: 12,
+    motivo: 'Supera el límite de alimentación. Indica quiénes participaron.',
     datos: boleta('Restaurante Don Anselmo', 'alimentacion', 74_300, '9921'),
   },
   {
@@ -104,21 +107,41 @@ export const EJEMPLOS: Ejemplo[] = [
     hace: 7,
     datos: boleta('Buses del Valle', 'transporte', 14_200, '118734'),
   },
+  // Dos con avisos, para que el jefe tenga algo que revisar: una boleta repetida y una sobre el límite
+  {
+    autor: DIEGO,
+    estado: 'enviado',
+    hace: 5,
+    datos: boleta('Estacionamiento Plaza Norte', 'transporte', 5_600, '3307'),
+  },
+  {
+    autor: VALENTINA,
+    estado: 'enviado',
+    hace: 1,
+    datos: boleta('Parrilla El Quincho', 'alimentacion', 68_900, '4471'),
+  },
 ];
 
 /** Los pasos que llevaron un ejemplo a su estado: se creó y envió ese día, y se revisó al siguiente. */
-export function historialDe({ autor, estado }: Ejemplo, fecha: string, ahora: Date): Movimiento[] {
+export function historialDe(
+  { autor, estado, motivo }: Ejemplo,
+  fecha: string,
+  ahora: Date,
+): Movimiento[] {
   // Nunca en el futuro: el gasto de hoy pudo crearse antes del mediodía
   const alMediodia = (dia: string) =>
     new Date(Math.min(Date.parse(`${dia}T15:00:00Z`), ahora.getTime()));
+  const paso = (accion: Movimiento['accion'], quien: string, dia: string): Movimiento => ({
+    accion,
+    quien,
+    cuando: alMediodia(dia),
+    motivo: accion === 'rechazado' ? (motivo ?? null) : null,
+  });
 
-  const historial: Movimiento[] = [
-    { accion: 'creado', quien: autor.nombre, cuando: alMediodia(fecha) },
-  ];
-  if (estado === 'borrador') return historial;
-  historial.push({ accion: 'enviado', quien: autor.nombre, cuando: alMediodia(fecha) });
-  if (estado === 'enviado') return historial;
-  const revision = alMediodia(restarDias(fecha, -1));
-  historial.push({ accion: estado, quien: PERSONAS.jefe.nombre, cuando: revision });
+  const historial = [paso('creado', autor.nombre, fecha)];
+  if (estado !== 'borrador') historial.push(paso('enviado', autor.nombre, fecha));
+  if (estado === 'aprobado' || estado === 'rechazado') {
+    historial.push(paso(estado, PERSONAS.jefe.nombre, restarDias(fecha, -1)));
+  }
   return historial;
 }

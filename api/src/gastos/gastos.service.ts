@@ -1,43 +1,59 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, type QueryFilter, Types, type UpdateQuery } from 'mongoose';
 import type { Usuario } from '../sesion/usuario';
 import type { DatosGasto, Filtros } from './datos-gasto';
 import { EJEMPLOS, historialDe } from './ejemplos';
 import { diaEnChile, restarDias } from './fechas';
 import { Gasto, type Movimiento } from './gasto.schema';
+import { buscarRepetido, type GastoARevisar, revisar } from './reglas';
 
 /** Tope por visitante, para que nadie llene la base de datos gratis. */
 export const MAXIMO_POR_ESPACIO = 200;
 
-const movimiento = (accion: Movimiento['accion'], quien: string): Movimiento => ({
-  accion,
-  quien,
-  cuando: new Date(),
-});
+const movimiento = (
+  accion: Movimiento['accion'],
+  quien: string,
+  motivo: string | null = null,
+): Movimiento => ({ accion, quien, cuando: new Date(), motivo });
 
-/** Lo que un usuario puede ver. Todas las búsquedas parten de aquí. */
-function visiblesPara({ espacio, rol, id }: Usuario) {
+/**
+ * Lo que un usuario puede ver. Todas las búsquedas parten de aquí.
+ * El trabajador ve lo suyo. El jefe ve lo del equipo, menos los borradores: son privados hasta enviarlos.
+ */
+function visiblesPara({ espacio, rol, id }: Usuario): QueryFilter<Gasto> {
+  const delEspacio = { espacio: new Types.ObjectId(espacio) };
+  return rol === 'trabajador'
+    ? { ...delEspacio, 'autor.id': id }
+    : { ...delEspacio, estado: { $ne: 'borrador' } };
+}
+
+/** Las mismas reglas de los filtros de abajo, para que la página sepa qué botones mostrar. */
+function permisosDe(gasto: Gasto, usuario: Usuario) {
+  const esPropio = gasto.autor.id === usuario.id;
+  const seEnvioAntes = gasto.historial.some((m) => m.accion === 'enviado');
   return {
-    espacio: new Types.ObjectId(espacio),
-    ...(rol === 'trabajador' && { 'autor.id': id }),
+    editar: esPropio && (gasto.estado === 'borrador' || gasto.estado === 'rechazado'),
+    borrar: esPropio && gasto.estado === 'borrador' && !seEnvioAntes,
+    enviar: esPropio && gasto.estado === 'borrador',
+    revisar: !esPropio && usuario.rol === 'jefe' && gasto.estado === 'enviado',
   };
 }
 
-/** Lo que un usuario puede cambiar: lo suyo, y solo mientras es borrador. */
-const cambiablesPor = (usuario: Usuario) => ({
-  ...visiblesPara(usuario),
-  'autor.id': usuario.id,
-  estado: 'borrador' as const,
-});
-
-function aRespuesta(gasto: Gasto, usuario: Usuario) {
+function aRespuesta(gasto: Gasto, usuario: Usuario, otros: GastoARevisar[]) {
   const { _id, espacio: _espacio, venceEn: _venceEn, ...datos } = gasto;
+  const avisos = revisar(gasto, otros, new Date());
+  const repetido = avisos.some((a) => a.regla === 'repetido')
+    ? buscarRepetido(gasto, otros)
+    : undefined;
+  const puedeVerlo = usuario.rol === 'jefe' || repetido?.autor.id === usuario.id;
   return {
     id: _id.toString(),
     ...datos,
-    /** La página muestra los botones según esto: la regla vive solo en la API */
-    sePuedeCambiar: gasto.estado === 'borrador' && gasto.autor.id === usuario.id,
+    avisos,
+    /** El otro gasto con el mismo documento, solo si este usuario lo puede abrir */
+    repetidoDe: repetido && puedeVerlo ? repetido._id.toString() : null,
+    permisos: permisosDe(gasto, usuario),
   };
 }
 
@@ -46,18 +62,22 @@ export class GastosService {
   constructor(@InjectModel(Gasto.name) private readonly gastos: Model<Gasto>) {}
 
   async listar(usuario: Usuario, filtros: Filtros) {
-    const encontrados = await this.gastos
-      .find({ ...visiblesPara(usuario), ...filtros })
-      .sort({ fecha: -1, _id: -1 })
-      .lean();
-    return encontrados.map((gasto) => aRespuesta(gasto, usuario));
+    const [encontrados, otros] = await Promise.all([
+      this.gastos
+        // Con $and, un filtro no puede reemplazar a lo que el usuario tiene permitido ver
+        .find({ $and: [visiblesPara(usuario), filtros] })
+        .sort({ fecha: -1, _id: -1 })
+        .lean(),
+      this.paraComparar(usuario),
+    ]);
+    return encontrados.map((gasto) => aRespuesta(gasto, usuario, otros));
   }
 
   async ver(usuario: Usuario, id: string) {
     const gasto = await this.gastos.findOne({ ...visiblesPara(usuario), _id: id }).lean();
     // Mismo mensaje si no existe o si es de otra persona: así no se revela que existe
     if (!gasto) throw new NotFoundException('No encontramos ese gasto.');
-    return aRespuesta(gasto, usuario);
+    return this.responder(gasto, usuario);
   }
 
   async crear(usuario: Usuario, datos: DatosGasto) {
@@ -72,25 +92,61 @@ export class GastosService {
       historial: [movimiento('creado', usuario.nombre)],
       venceEn: usuario.venceEn,
     });
-    return aRespuesta(gasto.toObject(), usuario);
+    return this.responder(gasto.toObject(), usuario);
   }
 
-  async editar(usuario: Usuario, id: string, datos: DatosGasto) {
-    // La condición va en la misma búsqueda: si el estado cambia justo antes, no se edita
-    const gasto = await this.gastos
-      .findOneAndUpdate(
-        { ...cambiablesPor(usuario), _id: id },
-        { $set: datos, $push: { historial: movimiento('editado', usuario.nombre) } },
-        { returnDocument: 'after', runValidators: true },
-      )
-      .lean();
-    if (!gasto) return this.explicarPorQueNo(usuario, id);
-    return aRespuesta(gasto, usuario);
+  /** Sirve para un borrador o para corregir uno rechazado, que vuelve a ser borrador. */
+  editar(usuario: Usuario, id: string, datos: DatosGasto) {
+    return this.cambiar(
+      usuario,
+      id,
+      { 'autor.id': usuario.id, estado: { $in: ['borrador', 'rechazado'] } },
+      {
+        $set: { ...datos, estado: 'borrador' },
+        $push: { historial: movimiento('editado', usuario.nombre) },
+      },
+      'Un gasto enviado o aprobado no se puede cambiar.',
+    );
+  }
+
+  enviar(usuario: Usuario, id: string) {
+    return this.cambiar(
+      usuario,
+      id,
+      { 'autor.id': usuario.id, estado: 'borrador' },
+      {
+        $set: { estado: 'enviado' },
+        $push: { historial: movimiento('enviado', usuario.nombre) },
+      },
+      'Solo se puede enviar un borrador.',
+    );
+  }
+
+  /** Aprueba, o rechaza si se da un motivo. */
+  resolver(usuario: Usuario, id: string, motivo: string | null) {
+    const estado = motivo === null ? 'aprobado' : 'rechazado';
+    return this.cambiar(
+      usuario,
+      id,
+      // Nadie revisa sus propios gastos
+      { 'autor.id': { $ne: usuario.id }, estado: 'enviado' },
+      { $set: { estado }, $push: { historial: movimiento(estado, usuario.nombre, motivo) } },
+      'Solo se puede revisar un gasto de otra persona que esté enviado.',
+    );
   }
 
   async borrar(usuario: Usuario, id: string): Promise<void> {
-    const { deletedCount } = await this.gastos.deleteOne({ ...cambiablesPor(usuario), _id: id });
-    if (!deletedCount) await this.explicarPorQueNo(usuario, id);
+    const { deletedCount } = await this.gastos.deleteOne({
+      ...visiblesPara(usuario),
+      _id: id,
+      'autor.id': usuario.id,
+      estado: 'borrador',
+      // Lo que el jefe ya vio no se borra: se perdería el historial
+      'historial.accion': { $ne: 'enviado' },
+    });
+    if (deletedCount) return;
+    await this.ver(usuario, id);
+    throw new ConflictException('Solo se puede borrar un borrador que nunca se envió.');
   }
 
   /** Llena el espacio de un visitante nuevo con gastos inventados de los últimos días. */
@@ -118,8 +174,37 @@ export class GastosService {
     await this.gastos.deleteMany({ espacio });
   }
 
-  private async explicarPorQueNo(usuario: Usuario, id: string): Promise<never> {
-    await this.ver(usuario, id); // responde 404 si no existe o no es suyo
-    throw new ConflictException('Solo se puede cambiar un gasto mientras es borrador.');
+  /**
+   * Cambia un gasto solo si cumple la condición. Buscar y cambiar es un solo paso en MongoDB:
+   * si dos personas actúan a la vez, solo la primera lo logra.
+   */
+  private async cambiar(
+    usuario: Usuario,
+    id: string,
+    condicion: QueryFilter<Gasto>,
+    cambio: UpdateQuery<Gasto>,
+    siNoSePuede: string,
+  ) {
+    const gasto = await this.gastos
+      .findOneAndUpdate({ $and: [visiblesPara(usuario), { _id: id }, condicion] }, cambio, {
+        returnDocument: 'after',
+        runValidators: true,
+      })
+      .lean();
+    if (gasto) return this.responder(gasto, usuario);
+    await this.ver(usuario, id); // responde 404 si no existe o no lo puede ver
+    throw new ConflictException(siNoSePuede);
+  }
+
+  private async responder(gasto: Gasto, usuario: Usuario) {
+    return aRespuesta(gasto, usuario, await this.paraComparar(usuario));
+  }
+
+  /** Los gastos de todo el espacio, para buscar documentos repetidos. Son 200 como mucho. */
+  private paraComparar({ espacio }: Usuario): Promise<GastoARevisar[]> {
+    return this.gastos
+      .find({ espacio: new Types.ObjectId(espacio) })
+      .sort({ _id: 1 })
+      .lean();
   }
 }

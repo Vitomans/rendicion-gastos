@@ -41,6 +41,10 @@ export class Movimiento {
 
   @Prop({ type: Date, required: true })
   cuando: Date;
+
+  /** Por qué se rechazó. En los demás pasos es null. */
+  @Prop({ type: String, default: null })
+  motivo: string | null;
 }
 const MovimientoSchema = SchemaFactory.createForClass(Movimiento);
 

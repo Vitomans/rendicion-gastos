@@ -20,7 +20,9 @@ interface Gasto {
   estado: string;
   categoria: string;
   autor: { id: string };
-  sePuedeCambiar: boolean;
+  avisos: { regla: string }[];
+  repetidoDe: string | null;
+  permisos: { editar: boolean; borrar: boolean; enviar: boolean; revisar: boolean };
 }
 
 describe('Sesión y gastos', () => {
@@ -100,6 +102,7 @@ describe('Sesión y gastos', () => {
     it('al cambiar de rol conserva el espacio, y la clave anterior deja de servir', async () => {
       const persona = await visitante('trabajador');
       const { id } = await crear(persona);
+      await persona.post(`/api/gastos/${id}/enviar`).expect(200);
       const cambio = await persona.post('/api/sesion').send({ rol: 'jefe' }).expect(201);
       expect(cambio.body.usuario.rol).toBe('jefe');
       expect((await listar(persona)).map((g) => g.id)).toContain(id);
@@ -176,7 +179,7 @@ describe('Sesión y gastos', () => {
         estado: 'borrador',
         autor: { id: 'camila', nombre: 'Camila Soto' },
         historial: [{ accion: 'creado', quien: 'Camila Soto' }],
-        sePuedeCambiar: true,
+        permisos: { editar: true, borrar: true, enviar: true, revisar: false },
       });
       expect(respuesta.body).not.toHaveProperty('espacio');
     });
@@ -223,7 +226,12 @@ describe('Sesión y gastos', () => {
 
     it('no edita ni borra un gasto que ya se envió', async () => {
       const [enviado] = await listar(persona, '?estado=enviado');
-      expect(enviado.sePuedeCambiar).toBe(false);
+      expect(enviado.permisos).toEqual({
+        editar: false,
+        borrar: false,
+        enviar: false,
+        revisar: false,
+      });
       await persona.put(`/api/gastos/${enviado.id}`).send(NUEVO).expect(409);
       await persona.delete(`/api/gastos/${enviado.id}`).expect(409);
       await persona.get(`/api/gastos/${enviado.id}`).expect(200);
@@ -246,6 +254,121 @@ describe('Sesión y gastos', () => {
       const { _id, ...copia } = (await Gasto.findById(id).lean<Record<string, unknown>>())!;
       await Gasto.insertMany(Array.from({ length: MAXIMO_POR_ESPACIO }, () => ({ ...copia })));
       await persona.post('/api/gastos').send(NUEVO).expect(409);
+    });
+  });
+
+  describe('enviar y revisar', () => {
+    let persona: Visitante;
+    let id: string;
+    const cambiarA = (rol: 'trabajador' | 'jefe') =>
+      persona.post('/api/sesion').send({ rol }).expect(201);
+    const accion = (nombre: string, datos: object = {}) =>
+      persona.post(`/api/gastos/${id}/${nombre}`).send(datos);
+
+    beforeEach(async () => {
+      persona = await visitante('trabajador');
+      ({ id } = await crear(persona));
+    });
+
+    it('el jefe no ve un borrador, ni pidiéndolo con el filtro', async () => {
+      await cambiarA('jefe');
+      await persona.get(`/api/gastos/${id}`).expect(404);
+      expect(await listar(persona, '?estado=borrador')).toEqual([]);
+      await accion('aprobar').expect(404);
+    });
+
+    it('se envía, el jefe lo aprueba y queda en el historial', async () => {
+      await accion('enviar').expect(200);
+      await persona.put(`/api/gastos/${id}`).send(NUEVO).expect(409);
+      await accion('enviar').expect(409);
+
+      await cambiarA('jefe');
+      const { body } = await accion('aprobar').expect(200);
+      expect(body.estado).toBe('aprobado');
+      expect(body.historial).toMatchObject([
+        { accion: 'creado', quien: 'Camila Soto' },
+        { accion: 'enviado', quien: 'Camila Soto' },
+        { accion: 'aprobado', quien: 'Andrés Rojas', motivo: null },
+      ]);
+      await accion('rechazar', { motivo: 'tarde' }).expect(409);
+    });
+
+    it('un rechazo pide motivo, y el trabajador puede corregir y enviar de nuevo', async () => {
+      await accion('enviar').expect(200);
+      await cambiarA('jefe');
+      await accion('rechazar', { motivo: '  ' }).expect(400);
+      await accion('rechazar', { motivo: 'Falta el número' }).expect(200);
+
+      await cambiarA('trabajador');
+      const rechazado = (await persona.get(`/api/gastos/${id}`).expect(200)).body;
+      expect(rechazado.historial.at(-1).motivo).toBe('Falta el número');
+      expect(rechazado.permisos).toMatchObject({ editar: true, enviar: false, borrar: false });
+
+      const corregido = { ...NUEVO, numero: '55' };
+      const { body } = await persona.put(`/api/gastos/${id}`).send(corregido).expect(200);
+      expect(body.estado).toBe('borrador');
+      expect(body.permisos).toMatchObject({ enviar: true, borrar: false });
+      await persona.delete(`/api/gastos/${id}`).expect(409);
+      await accion('enviar').expect(200);
+    });
+
+    it('cada rol tiene lo suyo: el trabajador no aprueba y el jefe no envía', async () => {
+      await accion('enviar').expect(200);
+      await accion('aprobar').expect(403);
+      await accion('rechazar', { motivo: 'x' }).expect(403);
+      await cambiarA('jefe');
+      await accion('enviar').expect(403);
+    });
+
+    it('el jefe no puede aprobar un gasto propio', async () => {
+      await accion('enviar').expect(200);
+      await conexion.model('Gasto').updateOne({ _id: id }, { 'autor.id': 'andres' });
+      await cambiarA('jefe');
+      expect((await persona.get(`/api/gastos/${id}`)).body.permisos.revisar).toBe(false);
+      await accion('aprobar').expect(409);
+    });
+
+    it('si dos aprueban y rechazan a la vez, gana solo uno', async () => {
+      await accion('enviar').expect(200);
+      await cambiarA('jefe');
+      const respuestas = await Promise.all([
+        accion('aprobar'),
+        accion('rechazar', { motivo: 'no' }),
+      ]);
+      expect(respuestas.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
+    });
+
+    it('un jefe de otro espacio no puede aprobar', async () => {
+      await accion('enviar').expect(200);
+      await (await visitante('jefe')).post(`/api/gastos/${id}/aprobar`).expect(404);
+    });
+
+    it('avisa si el documento está repetido, sin mostrar el gasto de un compañero', async () => {
+      const deDiego = {
+        ...NUEVO,
+        proveedor: 'Servicentro Ruta Sur',
+        numero: '55120',
+        total: 35_000,
+        categoria: 'combustible',
+      };
+      const { body } = await persona.post('/api/gastos').send(deDiego).expect(201);
+      expect(body.avisos.map((a: { regla: string }) => a.regla)).toEqual(['repetido']);
+      expect(body.repetidoDe).toBeNull();
+
+      await persona.post(`/api/gastos/${body.id}/enviar`).expect(200);
+      await cambiarA('jefe');
+      const paraElJefe = (await persona.get(`/api/gastos/${body.id}`)).body as Gasto;
+      expect(paraElJefe.repetidoDe).toMatch(/^[0-9a-f]{24}$/);
+    });
+
+    it('en los ejemplos, el jefe encuentra avisos por revisar', async () => {
+      await cambiarA('jefe');
+      const conAvisos = (await listar(persona)).filter((g) => g.avisos.length);
+      expect(conAvisos.map((g) => [g.proveedor, g.avisos.map((a) => a.regla)])).toEqual([
+        ['Parrilla El Quincho', ['limite']],
+        ['Estacionamiento Plaza Norte', ['repetido']],
+        ['Estacionamiento Plaza Norte', ['repetido']],
+      ]);
     });
   });
 

@@ -11,6 +11,11 @@ export function diaEnChile(momento: Date): string {
   }).format(momento);
 }
 
+/** Cuántos días hay desde una fecha hasta otra. Es negativo si la primera es posterior. */
+export function diasEntre(desde: string, hasta: string): number {
+  return (Date.parse(hasta) - Date.parse(desde)) / DIA;
+}
+
 /** Resta días a una fecha "2026-12-24". */
 export function restarDias(fecha: string, dias: number): string {
   return new Date(Date.parse(fecha) - dias * DIA).toISOString().slice(0, 10);
