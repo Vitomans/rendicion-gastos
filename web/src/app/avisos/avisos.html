@@ -1,0 +1,50 @@
+<h1>Avisos</h1>
+<p class="nota">
+  Cada mañana se revisa qué lleva días esperando, y cada semana llega un resumen. Lo hace n8n, sin
+  que nadie lo pida.
+</p>
+
+@if (error()) {
+  <div class="vacio" role="alert">
+    <p>{{ error() }}</p>
+    <button type="button" class="boton secundario" (click)="avisos.reload()">Reintentar</button>
+  </div>
+} @else if (avisos.hasValue()) {
+  <ul class="avisos">
+    @for (aviso of avisos.value(); track aviso.id) {
+      <li [class.nuevo]="!aviso.leido">
+        <div class="titulo">
+          <h2>{{ aviso.titulo }}</h2>
+          @if (!aviso.leido) {
+            <span class="etiqueta nuevo">Nuevo</span>
+          }
+          @if (aviso.ejemplo) {
+            <span class="etiqueta">Ejemplo</span>
+          }
+        </div>
+        <p>{{ aviso.texto }}</p>
+        @if (aviso.gastos.length) {
+          <ul>
+            @for (gasto of aviso.gastos; track gasto.id) {
+              <li>
+                <a [routerLink]="['/gastos', gasto.id]">{{ gasto.proveedor }}</a>
+                <span class="monto">{{ gasto.total | pesos }}</span>
+                <span class="estado" [attr.data-estado]="gasto.estado">
+                  {{ estados[gasto.estado] }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+        @if (aviso.tipo === 'semana') {
+          <p><a routerLink="/reportes">Ver los reportes</a></p>
+        }
+        <p class="cuando">{{ aviso.creadoEn | momento }}</p>
+      </li>
+    } @empty {
+      <li class="vacio">No hay avisos.</li>
+    }
+  </ul>
+} @else {
+  <p role="status">Cargando avisos…</p>
+}

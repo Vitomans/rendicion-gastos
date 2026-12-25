@@ -50,5 +50,11 @@ export const routes: Routes = [
     canActivate: [conSesion],
     loadComponent: () => import('./reportes/reportes').then((m) => m.Reportes),
   },
+  {
+    path: 'avisos',
+    title: 'Avisos · Cuadra',
+    canActivate: [conSesion],
+    loadComponent: () => import('./avisos/avisos').then((m) => m.Avisos),
+  },
   { path: '**', redirectTo: '' },
 ];

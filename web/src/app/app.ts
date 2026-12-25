@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AvisosService } from './avisos/avisos.service';
 import { mensajeDeError } from './mensaje-de-error';
 import { SesionService } from './sesion/sesion.service';
 
@@ -14,6 +15,7 @@ export class App {
   private readonly router = inject(Router);
 
   protected readonly usuario = this.sesion.usuario;
+  protected readonly sinLeer = inject(AvisosService).sinLeer;
   protected readonly otroRol = computed(() =>
     this.usuario()?.rol === 'jefe' ? 'trabajador' : 'jefe',
   );
