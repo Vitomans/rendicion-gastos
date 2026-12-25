@@ -10,6 +10,7 @@ Un trabajador sube la foto de una boleta, la IA lee los datos, el sistema revisa
 - **API:** NestJS y Mongoose
 - **Base de datos:** MongoDB
 - **IA:** LangChain con dos modelos en Groq: Qwen 3.8 lee las fotos y gpt-oss-20b entiende las preguntas
+- **Nube:** AWS (S3, SQS y Lambda), creado con una plantilla de CloudFormation
 - **Automatizaciones:** n8n, encendido una vez al día por GitHub Actions
 - **Conexión con otras IA:** un servidor MCP, con el SDK oficial
 - **Tests:** Jest y Supertest en la API, Vitest en la página y Playwright para el recorrido completo
@@ -35,6 +36,33 @@ npm run dev
 ```
 
 Así la IA es "de mentira": siempre lee la misma boleta y entiende la misma pregunta. Para usar IA de verdad, crea una clave gratis en [Groq](https://console.groq.com/keys) y en `api/.env` pon `IA=groq` y tu `GROQ_API_KEY`.
+
+## La fila en AWS
+
+La IA gratis lee 2 o 3 boletas por minuto. Con `FILA=aws`, las fotos esperan su turno en vez de fallar:
+
+```mermaid
+flowchart LR
+  P[Página] -- foto --> A[API]
+  A -- imagen --> S3[(S3)]
+  A -- "aviso con el id" --> F[[Fila SQS]]
+  F -- de a una --> L[Lambda]
+  S3 --> L
+  L <--> G[IA en Groq]
+  L -- lo que leyó --> M[(MongoDB)]
+  P -. "¿ya está?" .-> A
+  M --> A
+```
+
+Si la IA está ocupada, la foto vuelve a la fila y se intenta un minuto después, hasta 3 veces. Con `FILA=local`, que viene por defecto, la API guarda la foto en MongoDB y la lee en el momento, sin AWS.
+
+Todo se puede probar en tu computador, sin una cuenta de AWS. Este comando usa [Floci](https://floci.io), un AWS de mentira: crea todo con la misma plantilla, corre la Lambda en su propio contenedor, sube una foto y revisa el resultado.
+
+```bash
+cd api && npm run aws:probar
+```
+
+Para usar AWS de verdad, con tus credenciales de AWS y su región en la terminal, `npm run aws:publicar` crea todo y muestra qué poner en el `.env`. La Lambda se conecta a la base de datos de `MONGODB_URI`, así que tiene que ser una en internet.
 
 ## Las automatizaciones
 
@@ -82,6 +110,7 @@ cd api && npm run test:e2e    # la API con MongoDB
 cd web && npm test            # la página
 cd web && npx playwright install chromium && npm run e2e   # todo junto, en un navegador
 node --env-file=api/.env n8n/probar.mjs   # los flujos con n8n de verdad (con la API encendida)
+cd api && npm run aws:probar  # S3, la fila y la Lambda, en un AWS de mentira
 ```
 
 ## Decisiones técnicas
@@ -96,6 +125,12 @@ node --env-file=api/.env n8n/probar.mjs   # los flujos con n8n de verdad (con la
 - **Lo que no se ve queda vacío.** Un campo malo se descarta solo, sin perder la lectura entera.
 - **Si la IA falla, se sigue a mano.** La foto ya quedó guardada y el formulario se abre igual, con la explicación.
 - **La cuota gratis se reparte.** Hay un tope de lecturas por visitante y otro por día. Revisar el tope y sumar es un solo paso en MongoDB, así dos pedidos a la vez no se lo saltan. LangChain no reintenta, porque cada intento gastaría cuota.
+- **La fila aguanta el límite de la IA.** Sin ella, la cuarta boleta del minuto daría error. Con ella, espera. La Lambda toma de a una foto y nunca corren más de dos a la vez.
+- **Un mensaje puede llegar dos veces.** SQS lo permite, así que la Lambda revisa si la foto ya se leyó y no gasta IA de nuevo.
+- **La Lambda y la API comparten el código.** La Lambda levanta los mismos servicios de NestJS, sin las rutas. Cómo se lee una boleta está escrito una sola vez.
+- **Se puede dejar AWS cambiando una variable.** La API pide "un almacén" y "una fila", sin saber cuáles son.
+- **En AWS, cada parte tiene solo los permisos que usa.** La Lambda puede mirar las fotos, pero no guardar ni borrar; la API puede poner en la fila, pero no sacar. La prueba local también revisa los permisos.
+- **Una foto en S3 puede durar hasta dos días.** Un día es lo mínimo que permite S3 y cuenta desde la medianoche. A las 24 horas ya nadie la puede ver, y al salir se borra en el momento.
 - **La foto se achica en el navegador.** Pesa menos, y al dibujarla de nuevo pierde los datos ocultos, como el lugar donde se sacó. La API reconoce la imagen por sus primeros bytes y no por su nombre.
 - **El lector se puede cambiar.** NestJS entrega el de Groq o el de mentira según el `.env`, y el resto de la API no se entera.
 - **Las boletas de ejemplo no gastan cuota.** La página las dibuja con la fecha de ayer y la API ya tiene guardado lo que la IA leyó en ellas.
