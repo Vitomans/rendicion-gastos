@@ -15,5 +15,29 @@ services:
       timeout: 5s
       retries: 10
 
+  # Las automatizaciones. Solo parte si se pide: "docker compose --profile n8n up n8n"
+  n8n:
+    image: n8nio/n8n:2.50.20
+    profiles: [n8n]
+    entrypoint: ["sh", "/cuadra/iniciar.sh"]
+    command: ["editor"]
+    ports:
+      - "127.0.0.1:5678:5678"
+    # En Linux, Docker no conoce este nombre si no se le dice
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./n8n:/cuadra:ro
+    environment:
+      # Dónde está la API. Por defecto, la que corre en este computador.
+      API_URL: ${API_URL:-http://host.docker.internal:4100}
+      CLAVE_N8N: ${CLAVE_N8N:-}
+      VER_DETALLE: ${VER_DETALLE:-}
+      # Deja que los flujos lean API_URL
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      GENERIC_TIMEZONE: America/Santiago
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+
 volumes:
   datos:

@@ -1,0 +1,32 @@
+name: Automatizaciones
+
+# Enciende n8n, corre los dos flujos y lo apaga: así no hace falta un servidor de n8n prendido todo el día.
+# Van los dos cada día. La API acepta un solo resumen por semana, así que no se repite.
+on:
+  schedule:
+    # Las 12:17 UTC son las 9:17 en Chile, o las 8:17 en invierno. A la hora en punto GitHub se atrasa más.
+    - cron: '17 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: automatizaciones
+
+jobs:
+  n8n:
+    name: n8n
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Mientras la demo no está publicada no hay a quién avisar
+    if: vars.API_URL != ''
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Correr los flujos
+        run: docker compose run --rm n8n ejecutar
+        env:
+          API_URL: ${{ vars.API_URL }}
+          CLAVE_N8N: ${{ secrets.CLAVE_N8N }}

@@ -156,3 +156,45 @@ jobs:
           name: trazas-playwright
           path: web/test-results/
           retention-days: 7
+
+  n8n:
+    name: n8n
+    runs-on: ubuntu-latest
+
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      MONGODB_URI: mongodb://localhost:27017/gastos
+      IA: mentira
+      CLAVE_N8N: clave-solo-para-el-ci-de-32-letras-o-mas
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Encender la API
+        working-directory: api
+        run: |
+          npm ci
+          npm run build
+          npm start &
+          timeout 30 sh -c 'until curl -sf localhost:4100/api/salud; do sleep 1; done'
+
+      - name: Correr los flujos y revisar los avisos
+        run: node n8n/probar.mjs

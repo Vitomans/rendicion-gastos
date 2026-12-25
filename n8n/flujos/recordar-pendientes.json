@@ -1,0 +1,236 @@
+{
+  "id": "cuadraPendiente1",
+  "name": "Cuadra · Recordar lo pendiente",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Recordar lo pendiente\nCada mañana busca lo que nadie ha movido hace varios días y le avisa a quien le toca.\n\n**Para cambiar cuántos días se espera, edita \"Ajustes\". Para cambiar el mensaje, \"Escribir el aviso\".**",
+        "height": 150,
+        "width": 1100
+      },
+      "id": "Nota",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -190
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "Cada día a las 9",
+      "name": "Cada día a las 9",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "A mano",
+      "name": "A mano",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "diasDeEspera",
+              "name": "diasDeEspera",
+              "type": "number",
+              "value": 3
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "Ajustes",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.API_URL }}/api/automatizaciones/pendientes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "dias",
+              "value": "={{ $json.diasDeEspera }}"
+            }
+          ]
+        }
+      },
+      "id": "Buscar pendientes",
+      "name": "Buscar pendientes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "cuadraClaveN8n01",
+          "name": "Clave de Cuadra"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "titulo",
+              "name": "titulo",
+              "type": "string",
+              "value": "={{ $json.para === 'jefe' ? 'Hay gastos esperando tu revisión' : 'Tienes gastos por terminar' }}"
+            },
+            {
+              "id": "texto",
+              "name": "texto",
+              "type": "string",
+              "value": "={{ $json.cantidad }} {{ $json.cantidad === 1 ? 'gasto' : 'gastos' }} por ${{ $json.total.toLocaleString('es-CL', { useGrouping: true }) }}, sin cambios hace {{ $('Ajustes').first().json.diasDeEspera }} días o más."
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "Escribir el aviso",
+      "name": "Escribir el aviso",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/api/automatizaciones/avisos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { espacio: $json.espacio, para: $json.para, tipo: 'pendientes', titulo: $json.titulo, texto: $json.texto, gastos: $json.gastos ?? [] } }}"
+      },
+      "id": "Dejar el aviso",
+      "name": "Dejar el aviso",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "cuadraClaveN8n01",
+          "name": "Clave de Cuadra"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cada día a las 9": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A mano": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Buscar pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar pendientes": {
+      "main": [
+        [
+          {
+            "node": "Escribir el aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir el aviso": {
+      "main": [
+        [
+          {
+            "node": "Dejar el aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Santiago"
+  }
+}

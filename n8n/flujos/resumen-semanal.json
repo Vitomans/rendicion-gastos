@@ -1,0 +1,195 @@
+{
+  "id": "cuadraSemana0001",
+  "name": "Cuadra · Resumen de la semana",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Resumen de la semana\nCada lunes le cuenta a cada persona cuánto se gastó la semana anterior. Las sumas vienen hechas de la API.\n\n**Para cambiar el mensaje, edita \"Escribir el resumen\".**",
+        "height": 150,
+        "width": 880
+      },
+      "id": "Nota",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -190
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "Cada lunes a las 9",
+      "name": "Cada lunes a las 9",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "A mano",
+      "name": "A mano",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.API_URL }}/api/automatizaciones/semana",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "Traer la semana",
+      "name": "Traer la semana",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "cuadraClaveN8n01",
+          "name": "Clave de Cuadra"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "titulo",
+              "name": "titulo",
+              "type": "string",
+              "value": "Resumen de la semana"
+            },
+            {
+              "id": "texto",
+              "name": "texto",
+              "type": "string",
+              "value": "=Del {{ DateTime.fromISO($json.desde).setLocale('es').toFormat(\"d 'de' MMMM\") }} al {{ DateTime.fromISO($json.hasta).setLocale('es').toFormat(\"d 'de' MMMM\") }}: ${{ $json.total.toLocaleString('es-CL', { useGrouping: true }) }} en {{ $json.cantidad }} {{ $json.cantidad === 1 ? 'gasto' : 'gastos' }}. Lo más alto fue {{ $json.mayor }}. Por revisar: ${{ $json.porRevisar.toLocaleString('es-CL', { useGrouping: true }) }}."
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "Escribir el resumen",
+      "name": "Escribir el resumen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_URL }}/api/automatizaciones/avisos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { espacio: $json.espacio, para: $json.para, tipo: 'semana', titulo: $json.titulo, texto: $json.texto, gastos: $json.gastos ?? [] } }}"
+      },
+      "id": "Dejar el aviso",
+      "name": "Dejar el aviso",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "cuadraClaveN8n01",
+          "name": "Clave de Cuadra"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cada lunes a las 9": {
+      "main": [
+        [
+          {
+            "node": "Traer la semana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A mano": {
+      "main": [
+        [
+          {
+            "node": "Traer la semana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Traer la semana": {
+      "main": [
+        [
+          {
+            "node": "Escribir el resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir el resumen": {
+      "main": [
+        [
+          {
+            "node": "Dejar el aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Santiago"
+  }
+}
