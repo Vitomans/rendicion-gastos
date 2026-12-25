@@ -1,0 +1,158 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Cuadra - guarda las fotos de las boletas y las lee de a poco, con una fila
+
+# API -> S3 (la foto) y SQS (el aviso) -> Lambda -> IA -> MongoDB (lo que se leyó)
+
+Parameters:
+  MongoUri:
+    Type: String
+    NoEcho: true
+  GroqApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+  IA:
+    Type: String
+    AllowedValues: [groq, mentira]
+
+Resources:
+  # ---------- Las fotos ----------
+  Fotos:
+    Type: AWS::S3::Bucket
+    # Solo hay fotos de paso: al borrar todo no hace falta guardarlas
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          # Un día es el mínimo de S3, y cuenta desde la medianoche siguiente
+          - Id: borrar-fotos-viejas
+            Status: Enabled
+            Prefix: fotos/
+            ExpirationInDays: 1
+
+  # ---------- La fila ----------
+  Fila:
+    Type: AWS::SQS::Queue
+    Properties:
+      # Si la IA está ocupada, la foto vuelve a aparecer en la fila después de un minuto:
+      # lo que tarda en renovarse el límite de Groq. Debe ser más que el Timeout de la Lambda.
+      VisibilityTimeout: 60
+      MessageRetentionPeriod: 3600
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt Fallidas.Arn
+        maxReceiveCount: 5
+
+  # Lo que falló 5 veces queda aquí para revisarlo, en vez de dar vueltas para siempre
+  Fallidas:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+
+  # ---------- Quien lee ----------
+  Lectora:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: nodejs24.x
+      Handler: index.handler
+      Role: !GetAtt LectoraRol.Arn
+      Timeout: 30
+      MemorySize: 512
+      LoggingConfig:
+        LogGroup: !Ref Registro
+      # El código de verdad lo sube aws/publicar.mjs
+      Code:
+        ZipFile: exports.handler = async () => { throw new Error('Falta subir el código') }
+      Environment:
+        Variables:
+          NODE_ENV: production
+          FILA: aws
+          REGION_AWS: !Ref AWS::Region
+          BUCKET_FOTOS: !Ref Fotos
+          URL_FILA: !Ref Fila
+          MONGODB_URI: !Ref MongoUri
+          IA: !Ref IA
+          GROQ_API_KEY: !Ref GroqApiKey
+
+  # Une la fila con la Lambda. De a una foto, y nunca más de 2 a la vez (el mínimo que acepta AWS)
+  Conexion:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt Fila.Arn
+      FunctionName: !Ref Lectora
+      BatchSize: 1
+      ScalingConfig:
+        MaximumConcurrency: 2
+      FunctionResponseTypes: [ReportBatchItemFailures]
+
+  Registro:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RetentionInDays: 7
+
+  # ---------- Permisos: cada uno, solo lo que usa ----------
+  LectoraRol:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: leer-las-fotos-de-la-fila
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub '${Fotos.Arn}/fotos/*'
+              # Sin esto, S3 responde "sin permiso" en vez de "no existe" si la foto ya se borró
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Fotos.Arn
+              - Effect: Allow
+                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes]
+                Resource: !GetAtt Fila.Arn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Registro.Arn
+
+  # El usuario de la API, que corre fuera de AWS. Su clave se crea aparte, para que no quede aquí.
+  UsuarioApi:
+    Type: AWS::IAM::User
+    Properties:
+      Policies:
+        - PolicyName: guardar-fotos-y-ponerlas-en-la-fila
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+                Resource: !Sub '${Fotos.Arn}/fotos/*'
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Fotos.Arn
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt Fila.Arn
+
+Outputs:
+  BucketFotos:
+    Value: !Ref Fotos
+  UrlFila:
+    Value: !Ref Fila
+  UrlFallidas:
+    Value: !Ref Fallidas
+  Lectora:
+    Value: !Ref Lectora
+  UsuarioApi:
+    Value: !Ref UsuarioApi

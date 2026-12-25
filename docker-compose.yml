@@ -39,5 +39,20 @@ services:
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
 
+  # AWS de mentira (S3, SQS, Lambda y permisos), para probar sin una cuenta: "npm run aws:probar" en api/
+  aws:
+    image: floci/floci:2.7.0
+    profiles: [aws]
+    ports:
+      - "127.0.0.1:4566:4566"
+    volumes:
+      # Corre la Lambda de verdad, en su propio contenedor: por eso necesita manejar Docker
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      # La misma red de MongoDB, para que la Lambda llegue a la base de datos
+      FLOCI_SERVICES_DOCKER_NETWORK: ${COMPOSE_PROJECT_NAME}_default
+      # Revisa los permisos como AWS: si a la plantilla le falta uno, la prueba falla
+      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: "true"
+
 volumes:
   datos:

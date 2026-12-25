@@ -198,3 +198,30 @@ jobs:
 
       - name: Correr los flujos y revisar los avisos
         run: node n8n/probar.mjs
+
+  aws:
+    name: AWS
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Instalar las dependencias
+        run: npm ci
+
+      - name: Revisar la plantilla
+        run: pipx run cfn-lint aws/plantilla.yaml
+
+      - name: Subir una foto y leerla en un AWS de mentira
+        run: npm run aws:probar
