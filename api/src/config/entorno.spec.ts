@@ -21,6 +21,11 @@ describe('validarEntorno', () => {
     expect(() => validarEntorno({ MONGODB_URI })).toThrow('IA: elige groq o mentira');
   });
 
+  it('la clave de n8n es opcional, pero no puede ser corta', () => {
+    expect(validarEntorno({ MONGODB_URI, IA, CLAVE_N8N: '' }).CLAVE_N8N).toBe('');
+    expect(() => validarEntorno({ MONGODB_URI, IA, CLAVE_N8N: 'corta' })).toThrow('32 letras');
+  });
+
   it('no muestra la conexión en el error, porque lleva la contraseña', () => {
     const conClave = () => validarEntorno({ MONGODB_URI: 'http://usuario:secreta@servidor' });
     expect(conClave).toThrow('debe empezar con mongodb://');

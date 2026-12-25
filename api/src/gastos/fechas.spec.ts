@@ -1,4 +1,4 @@
-import { finDeMes, restarMeses, diaEnChile, restarDias } from './fechas';
+import { diaEnChile, finDeMes, restarDias, restarMeses, semanaAnterior } from './fechas';
 
 describe('diaEnChile', () => {
   it('sigue siendo el día anterior en Chile cuando en Londres ya pasó la medianoche', () => {
@@ -26,5 +26,15 @@ describe('meses', () => {
     ['2026-12', '2026-12-31'],
   ])('%s termina el %s', (mes, fin) => {
     expect(finDeMes(mes)).toBe(fin);
+  });
+});
+
+describe('semanaAnterior', () => {
+  it.each([
+    ['un lunes', '2026-12-21'],
+    ['un viernes', '2026-12-25'],
+    ['un domingo', '2026-12-27'],
+  ])('va de lunes a domingo, mirada desde %s', (_dia, hoy) => {
+    expect(semanaAnterior(hoy)).toEqual({ desde: '2026-12-14', hasta: '2026-12-20' });
   });
 });

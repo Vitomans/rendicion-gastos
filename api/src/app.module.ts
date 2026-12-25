@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AvisosModule } from './avisos/avisos.module';
 import { Entorno, validarEntorno } from './config/entorno';
 import { GastosModule } from './gastos/gastos.module';
 import { PlanillasModule } from './planillas/planillas.module';
@@ -21,6 +22,7 @@ import { SesionModule } from './sesion/sesion.module';
     SaludModule,
     SesionModule,
     GastosModule,
+    AvisosModule,
     PlanillasModule,
     ReportesModule,
   ],

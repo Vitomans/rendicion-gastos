@@ -10,6 +10,11 @@ const esquema = z
     /** "groq" usa IA de verdad. "mentira" responde siempre lo mismo, sin gastar cuota. */
     IA: z.enum(['groq', 'mentira'], { error: 'elige groq o mentira' }),
     GROQ_API_KEY: z.string().optional(),
+    /** La clave con que entra n8n. Vacía, las automatizaciones quedan cerradas. */
+    CLAVE_N8N: z
+      .string()
+      .refine((clave) => !clave || clave.length >= 32, 'usa una clave de 32 letras o más')
+      .optional(),
     /** Cuántas boletas lee la IA al día, entre todos los visitantes */
     LECTURAS_POR_DIA: z.coerce.number().int().min(0).default(60),
     /** Cuántas preguntas entiende la IA al día, entre todos los visitantes */

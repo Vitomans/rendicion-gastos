@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { Model, Types } from 'mongoose';
+import { AvisosService } from '../avisos/avisos.service';
 import { GastosService } from '../gastos/gastos.service';
 import { Sesion } from './sesion.schema';
 import { PERSONAS, Rol, Usuario } from './usuario';
@@ -15,6 +16,7 @@ export class SesionService {
   constructor(
     @InjectModel(Sesion.name) private readonly sesiones: Model<Sesion>,
     private readonly gastos: GastosService,
+    private readonly avisos: AvisosService,
   ) {}
 
   /**
@@ -25,7 +27,10 @@ export class SesionService {
     const anterior = await this.buscar(claveAnterior);
     const espacio = anterior?.espacio ?? new Types.ObjectId();
     const venceEn = anterior?.venceEn ?? new Date(Date.now() + DURACION);
-    if (!anterior) await this.gastos.crearEjemplos(espacio.toString(), venceEn);
+    if (!anterior) {
+      await this.gastos.crearEjemplos(espacio.toString(), venceEn);
+      await this.avisos.crearEjemplos(espacio.toString(), venceEn);
+    }
 
     const clave = randomBytes(32).toString('base64url');
     await this.sesiones.create({ _id: huella(clave), espacio, rol, venceEn });
@@ -45,7 +50,8 @@ export class SesionService {
     const sesion = await this.buscar(clave);
     if (!sesion) return;
     await this.sesiones.deleteMany({ espacio: sesion.espacio });
-    await this.gastos.borrarEspacio(sesion.espacio.toString());
+    const espacio = sesion.espacio.toString();
+    await Promise.all([this.gastos.borrarEspacio(espacio), this.avisos.borrarEspacio(espacio)]);
   }
 
   private async buscar(clave?: string) {
