@@ -1,6 +1,6 @@
 # Cuadra · Rendición de gastos con IA
 
-> **En construcción.** Ya se puede escanear una boleta, revisar lo que leyó la IA, enviarla y aprobarla. Faltan la planilla Excel, los reportes y las automatizaciones.
+> **En construcción.** Ya se puede escanear una boleta, importar una planilla Excel, enviar y aprobar gastos, ver reportes y hacer preguntas. Faltan las automatizaciones.
 
 Un trabajador sube la foto de una boleta, la IA lee los datos, el sistema revisa las reglas y una persona aprueba. Es un proyecto de demostración con datos inventados.
 
@@ -9,7 +9,7 @@ Un trabajador sube la foto de una boleta, la IA lee los datos, el sistema revisa
 - **Página:** Angular y TypeScript
 - **API:** NestJS y Mongoose
 - **Base de datos:** MongoDB
-- **IA:** LangChain con un modelo de visión (Qwen 3.8) en Groq
+- **IA:** LangChain con dos modelos en Groq: Qwen 3.8 lee las fotos y gpt-oss-20b entiende las preguntas
 - **Tests:** Jest y Supertest en la API, Vitest en la página y Playwright para el recorrido completo
 
 ## Cómo correrlo en local
@@ -32,7 +32,7 @@ npm install
 npm run dev
 ```
 
-Así las boletas se leen "de mentira": la respuesta es siempre la misma. Para usar IA de verdad, crea una clave gratis en [Groq](https://console.groq.com/keys) y en `api/.env` pon `LECTOR=groq` y tu `GROQ_API_KEY`.
+Así la IA es "de mentira": siempre lee la misma boleta y entiende la misma pregunta. Para usar IA de verdad, crea una clave gratis en [Groq](https://console.groq.com/keys) y en `api/.env` pon `IA=groq` y tu `GROQ_API_KEY`.
 
 ## Tests
 
@@ -62,6 +62,11 @@ cd web && npx playwright install chromium && npm run e2e   # todo junto, en un n
 - **La foto se achica en el navegador.** Pesa menos, y al dibujarla de nuevo pierde los datos ocultos, como el lugar donde se sacó. La API reconoce la imagen por sus primeros bytes y no por su nombre.
 - **El lector se puede cambiar.** NestJS entrega el de Groq o el de mentira según el `.env`, y el resto de la API no se entera.
 - **Las boletas de ejemplo no gastan cuota.** La página las dibuja con la fecha de ayer y la API ya tiene guardado lo que la IA leyó en ellas.
+- **Importar Excel tiene dos pasos y la API no recuerda nada entre ellos.** Primero muestra qué entendió de cada fila. Al guardar, la página manda el archivo otra vez con las filas elegidas, y todo se revisa de nuevo con las mismas reglas del formulario.
+- **Una planilla puede ser una trampa.** Un `.xlsx` es un ZIP: uno de 250 KB puede inflarse a 250 MB, y una sola celda en la última columna hace reservar más de 1 GB. Antes de abrirla se revisan el tamaño y la posición de las celdas.
+- **La IA traduce la pregunta y MongoDB saca la cuenta.** La IA convierte "¿cuánto gastamos en taxi este mes?" en una consulta con forma fija (qué medir, categoría, fechas). La suma y la frase de respuesta las hace el código, así que la IA no puede inventar un número.
+- **Si no se puede responder entera, no se responde.** La IA debe declarar qué parte de la pregunta no cabe en la consulta ("los fines de semana"). Ignorarla daría un número equivocado que parece correcto. Además, la página muestra siempre qué se buscó.
+- **Una pregunta no puede saltarse los permisos.** El filtro de lo que cada persona puede ver lo pone la API, no la IA: un trabajador que pregunta por un compañero no encuentra nada.
 - **La API decide y la página ayuda.** El formulario revisa los campos para avisar rápido, pero la API vuelve a revisar todo.
 
 ## Licencia
