@@ -1,0 +1,76 @@
+<h1>Conectar tu asistente de IA</h1>
+<p>
+  Si usas Claude Code u otro asistente que hable MCP, puede trabajar con estos gastos. Por ejemplo:
+  @if (esJefe()) {
+    «¿Quién tiene más gastos por revisar y cuáles vienen con avisos?»
+  } @else {
+    «Anota un taxi de $7.500 de ayer y dime cuánto llevo este mes en transporte».
+  }
+</p>
+
+<div class="permisos">
+  <div>
+    <h2>Podrá</h2>
+    <ul>
+      @if (esJefe()) {
+        <li>Ver los gastos del equipo, menos los borradores</li>
+      } @else {
+        <li>Ver tus gastos</li>
+        <li>Crear borradores</li>
+      }
+      <li>Sumar y comparar</li>
+    </ul>
+  </div>
+  <div>
+    <h2>No podrá</h2>
+    <ul>
+      <li>{{ esJefe() ? 'Aprobar ni rechazar' : 'Enviar, editar ni borrar' }}: eso lo haces tú</li>
+      <li>Ver los gastos de otros visitantes</li>
+    </ul>
+  </div>
+</div>
+
+@if (estado.hasValue()) {
+  <p>
+    @if (estado.value().usadaEn; as cuando) {
+      Tu asistente entró por última vez el {{ cuando | momento }}.
+    } @else if (estado.value().conectado) {
+      Hay una clave creada que todavía no se usa.
+    } @else {
+      Todavía no hay un asistente conectado.
+    }
+  </p>
+}
+<div class="acciones">
+  <button type="button" class="boton" [disabled]="ocupado()" (click)="crear()">
+    {{ estado.hasValue() && estado.value().conectado ? 'Crear otra clave' : 'Crear clave' }}
+  </button>
+  @if (estado.hasValue() && estado.value().conectado) {
+    <button type="button" class="boton secundario" [disabled]="ocupado()" (click)="desconectar()">
+      Desconectar
+    </button>
+  }
+</div>
+<p class="mensaje" role="status">{{ mensaje() }}</p>
+<p class="falla" role="alert">{{ error() }}</p>
+
+@for (opcion of textos(); track opcion.id) {
+  <section [attr.aria-labelledby]="opcion.id">
+    <h2 [id]="opcion.id">{{ opcion.titulo }}</h2>
+    <p>{{ opcion.ayuda }}</p>
+    <pre tabindex="0" [attr.aria-labelledby]="opcion.id">{{ opcion.texto }}</pre>
+    <button
+      type="button"
+      class="boton secundario"
+      [attr.aria-label]="'Copiar: ' + opcion.titulo"
+      (click)="copiar(opcion.texto)"
+    >
+      Copiar
+    </button>
+  </section>
+}
+
+<p class="nota">
+  La clave es como una contraseña: no la compartas. Deja de servir al crear otra, al salir o a las
+  24 horas. Lo que tu asistente lea aquí lo recibe también la empresa que lo ofrece.
+</p>

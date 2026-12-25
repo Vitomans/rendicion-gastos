@@ -98,8 +98,14 @@ header p span {
   padding-inline: 1.25rem;
 }
 
-main {
+main,
+footer {
   max-width: 52rem;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
+  padding: 1.5rem 1.25rem;
+}
+
+footer {
+  padding-bottom: 3rem;
+  font-size: 0.9rem;
 }

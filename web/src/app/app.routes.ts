@@ -56,5 +56,11 @@ export const routes: Routes = [
     canActivate: [conSesion],
     loadComponent: () => import('./avisos/avisos').then((m) => m.Avisos),
   },
+  {
+    path: 'conectar',
+    title: 'Conectar tu asistente · Cuadra',
+    canActivate: [conSesion],
+    loadComponent: () => import('./conectar/conectar').then((m) => m.Conectar),
+  },
   { path: '**', redirectTo: '' },
 ];
