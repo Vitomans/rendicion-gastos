@@ -1,6 +1,6 @@
 # Cuadra · Rendición de gastos con IA
 
-> **En construcción.** Ya se puede escanear una boleta, importar una planilla Excel, enviar y aprobar gastos, ver reportes y hacer preguntas. Faltan las automatizaciones.
+> **En construcción.** Ya se puede escanear una boleta, importar una planilla Excel, enviar y aprobar gastos, ver reportes, hacer preguntas y recibir avisos automáticos.
 
 Un trabajador sube la foto de una boleta, la IA lee los datos, el sistema revisa las reglas y una persona aprueba. Es un proyecto de demostración con datos inventados.
 
@@ -10,6 +10,7 @@ Un trabajador sube la foto de una boleta, la IA lee los datos, el sistema revisa
 - **API:** NestJS y Mongoose
 - **Base de datos:** MongoDB
 - **IA:** LangChain con dos modelos en Groq: Qwen 3.8 lee las fotos y gpt-oss-20b entiende las preguntas
+- **Automatizaciones:** n8n, encendido una vez al día por GitHub Actions
 - **Tests:** Jest y Supertest en la API, Vitest en la página y Playwright para el recorrido completo
 
 ## Cómo correrlo en local
@@ -34,6 +35,27 @@ npm run dev
 
 Así la IA es "de mentira": siempre lee la misma boleta y entiende la misma pregunta. Para usar IA de verdad, crea una clave gratis en [Groq](https://console.groq.com/keys) y en `api/.env` pon `IA=groq` y tu `GROQ_API_KEY`.
 
+## Las automatizaciones
+
+![El flujo de n8n que recuerda lo pendiente](docs/n8n-recordar-pendientes.png)
+
+Son dos flujos de n8n, guardados en `n8n/flujos`:
+
+- **Recordar lo pendiente**, cada día: le avisa al jefe qué espera su revisión hace 3 días o más, y al trabajador qué le falta enviar o corregir.
+- **Resumen de la semana**: cuánto se gastó, en qué más y cuánto queda por revisar.
+
+Los avisos aparecen en la página, en "Avisos". Para probarlos, pon una clave en `CLAVE_N8N` de `api/.env`, reinicia la API y, desde la carpeta raíz:
+
+```bash
+# Abre el editor en http://localhost:5678 (pide crear un usuario, que queda solo en tu computador)
+docker compose --env-file api/.env --profile n8n up n8n
+
+# O corre los dos flujos una vez, sin abrir nada
+docker compose --env-file api/.env run --rm n8n ejecutar
+```
+
+El contenedor no guarda lo que cambies en el editor: descarga el flujo y reemplaza su archivo en `n8n/flujos`.
+
 ## Tests
 
 Ninguno usa la IA de verdad.
@@ -45,6 +67,7 @@ cd api && npm test            # unitarios
 cd api && npm run test:e2e    # la API con MongoDB
 cd web && npm test            # la página
 cd web && npx playwright install chromium && npm run e2e   # todo junto, en un navegador
+node --env-file=api/.env n8n/probar.mjs   # los flujos con n8n de verdad (con la API encendida)
 ```
 
 ## Decisiones técnicas
@@ -67,6 +90,11 @@ cd web && npx playwright install chromium && npm run e2e   # todo junto, en un n
 - **La IA traduce la pregunta y MongoDB saca la cuenta.** La IA convierte "¿cuánto gastamos en taxi este mes?" en una consulta con forma fija (qué medir, categoría, fechas). La suma y la frase de respuesta las hace el código, así que la IA no puede inventar un número.
 - **Si no se puede responder entera, no se responde.** La IA debe declarar qué parte de la pregunta no cabe en la consulta ("los fines de semana"). Ignorarla daría un número equivocado que parece correcto. Además, la página muestra siempre qué se buscó.
 - **Una pregunta no puede saltarse los permisos.** El filtro de lo que cada persona puede ver lo pone la API, no la IA: un trabajador que pregunta por un compañero no encuentra nada.
+- **n8n decide cuándo y qué decir; la API pone los datos.** Cuántos días esperar y el texto del mensaje se cambian en n8n, sin tocar código. Las sumas y las reglas siguen en la API, con sus tests.
+- **n8n no está prendido todo el día.** GitHub Actions lo enciende cada mañana, corre los flujos y lo apaga. Es gratis, y si un flujo falla, GitHub avisa.
+- **Correr dos veces no repite avisos.** Un índice único en MongoDB permite un recordatorio por día y un resumen por semana para cada persona.
+- **n8n entra con una clave y solo a sus tres rutas.** La clave se guarda como credencial, no en los flujos. Lo que n8n escribe en pantalla tampoco se publica, porque los registros de GitHub son públicos.
+- **Los primeros avisos son ejemplos y lo dicen.** n8n corre una vez al día y una visita dura minutos. El primer aviso de verdad reemplaza al de ejemplo.
 - **La API decide y la página ayuda.** El formulario revisa los campos para avisar rápido, pero la API vuelve a revisar todo.
 
 ## Licencia
