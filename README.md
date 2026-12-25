@@ -1,6 +1,6 @@
 # Cuadra · Rendición de gastos con IA
 
-> **En construcción.** Ya se puede escanear una boleta, importar una planilla Excel, enviar y aprobar gastos, ver reportes, hacer preguntas y recibir avisos automáticos.
+> **En construcción.** Ya se puede escanear una boleta, importar una planilla Excel, enviar y aprobar gastos, ver reportes, hacer preguntas, recibir avisos automáticos y conectar tu propio asistente de IA.
 
 Un trabajador sube la foto de una boleta, la IA lee los datos, el sistema revisa las reglas y una persona aprueba. Es un proyecto de demostración con datos inventados.
 
@@ -11,6 +11,7 @@ Un trabajador sube la foto de una boleta, la IA lee los datos, el sistema revisa
 - **Base de datos:** MongoDB
 - **IA:** LangChain con dos modelos en Groq: Qwen 3.8 lee las fotos y gpt-oss-20b entiende las preguntas
 - **Automatizaciones:** n8n, encendido una vez al día por GitHub Actions
+- **Conexión con otras IA:** un servidor MCP, con el SDK oficial
 - **Tests:** Jest y Supertest en la API, Vitest en la página y Playwright para el recorrido completo
 
 ## Cómo correrlo en local
@@ -56,6 +57,19 @@ docker compose --env-file api/.env run --rm n8n ejecutar
 
 El contenedor no guarda lo que cambies en el editor: descarga el flujo y reemplaza su archivo en `n8n/flujos`.
 
+## Conectar un asistente de IA
+
+Cuadra tiene un servidor [MCP](https://modelcontextprotocol.io), así que un asistente como Claude Code puede trabajar con los gastos. En "Conectar tu asistente de IA", al pie de la página, se crea una clave y aparece el comando para pegar. Después se le puede pedir:
+
+> Anota un taxi de $7.500 de ayer y dime cuánto llevo este mes en transporte.
+
+| Herramienta | Qué hace | Quién |
+|---|---|---|
+| `consultar_gastos` | Suma, cuenta, promedia y compara | Todos |
+| `buscar_gastos` | Lista gastos con sus avisos | Todos |
+| `ver_gasto` | Muestra un gasto con su historial | Todos |
+| `crear_borrador` | Anota un gasto sin enviarlo | Trabajador |
+
 ## Tests
 
 Ninguno usa la IA de verdad.
@@ -95,6 +109,10 @@ node --env-file=api/.env n8n/probar.mjs   # los flujos con n8n de verdad (con la
 - **Correr dos veces no repite avisos.** Un índice único en MongoDB permite un recordatorio por día y un resumen por semana para cada persona.
 - **n8n entra con una clave y solo a sus tres rutas.** La clave se guarda como credencial, no en los flujos. Lo que n8n escribe en pantalla tampoco se publica, porque los registros de GitHub son públicos.
 - **Los primeros avisos son ejemplos y lo dicen.** n8n corre una vez al día y una visita dura minutos. El primer aviso de verdad reemplaza al de ejemplo.
+- **El asistente propone y la persona decide.** Por MCP se puede leer y crear borradores. Enviar, aprobar, rechazar y borrar no existen como herramientas: aunque una boleta traiga texto que intente dar órdenes, no hay nada peligroso que ejecutar.
+- **El asistente entra como una persona.** Su clave dice quién es, y usa los mismos servicios que la página, con los mismos permisos. En la base de datos queda solo la huella de la clave.
+- **Por MCP no se gasta la IA de Cuadra.** El asistente arma la consulta, MongoDB suma y una condición que no existe se rechaza.
+- **El servidor MCP no recuerda nada entre pedidos.** Se arma uno por pedido, así funciona también donde la API no está siempre encendida.
 - **La API decide y la página ayuda.** El formulario revisa los campos para avisar rápido, pero la API vuelve a revisar todo.
 
 ## Licencia
