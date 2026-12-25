@@ -72,6 +72,23 @@ a {
   background: var(--error);
 }
 
+/* El campo sigue ahí para el teclado, pero lo que se ve es su etiqueta */
+.con-archivo input[type='file'] {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.con-archivo:focus-within {
+  outline: 3px solid var(--marca);
+  outline-offset: 2px;
+}
+
 button:disabled {
   opacity: 0.6;
   cursor: progress;
@@ -82,7 +99,7 @@ label {
   font-weight: 600;
 }
 
-input:not([type='radio']),
+input:not([type='radio'], [type='checkbox']),
 select {
   display: block;
   width: 100%;
@@ -98,7 +115,8 @@ select {
   font-size: 1rem;
 }
 
-input[type='radio'] {
+input[type='radio'],
+input[type='checkbox'] {
   width: 1.2rem;
   height: 1.2rem;
   accent-color: var(--marca);

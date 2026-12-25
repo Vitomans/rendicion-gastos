@@ -1,4 +1,4 @@
-import { DiaPipe, enPesos, leerPesos, rutConPuntos } from './formatos';
+import { DiaPipe, enPesos, leerPesos, nombreDelMes, rutConPuntos, ultimosMeses } from './formatos';
 
 describe('leerPesos', () => {
   it.each([
@@ -28,5 +28,15 @@ describe('formatos', () => {
 
   it('muestra el mismo día del documento, sin correrlo por la zona horaria', () => {
     expect(new DiaPipe().transform('2026-12-01')).toBe('01-12-2026');
+  });
+});
+
+describe('meses', () => {
+  it('cuenta hacia atrás y cruza el año', () => {
+    expect(ultimosMeses(3, '2027-01-31')).toEqual(['2027-01', '2026-12', '2026-11']);
+  });
+
+  it('escribe el nombre del mes', () => {
+    expect(nombreDelMes('2026-12')).toBe('Diciembre de 2026');
   });
 });

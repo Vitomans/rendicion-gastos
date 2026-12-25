@@ -1,11 +1,23 @@
 <div class="titulo">
   <h1>{{ esJefe() ? 'Gastos del equipo' : 'Mis gastos' }}</h1>
   @if (!esJefe()) {
-    <a class="boton" routerLink="/gastos/nuevo">Nuevo gasto</a>
+    <div class="acciones">
+      <a class="boton secundario" routerLink="/gastos/importar">Importar Excel</a>
+      <a class="boton" routerLink="/gastos/nuevo">Nuevo gasto</a>
+    </div>
   }
 </div>
 
 <div class="filtros">
+  <label>
+    Mes
+    <select (change)="filtrar('mes', $event)">
+      <option value="">Todos</option>
+      @for (opcion of meses; track opcion[0]) {
+        <option [value]="opcion[0]" [selected]="opcion[0] === mes()">{{ opcion[1] }}</option>
+      }
+    </select>
+  </label>
   <label>
     Estado
     <select (change)="filtrar('estado', $event)">
@@ -26,14 +38,19 @@
   </label>
 </div>
 
-<p class="resumen" role="status">
-  @if (gastos.isLoading()) {
-    Cargando gastos…
-  } @else if (gastos.hasValue() && gastos.value().length) {
-    {{ gastos.value().length }} {{ gastos.value().length === 1 ? 'gasto' : 'gastos' }} por
-    <strong>{{ suma() | pesos }}</strong>
+<div class="resumen">
+  <p role="status">
+    @if (gastos.isLoading()) {
+      Cargando gastos…
+    } @else if (gastos.hasValue() && gastos.value().length) {
+      {{ gastos.value().length }} {{ gastos.value().length === 1 ? 'gasto' : 'gastos' }} por
+      <strong>{{ suma() | pesos }}</strong>
+    }
+  </p>
+  @if (gastos.hasValue() && gastos.value().length) {
+    <a [href]="descarga()" download>Descargar Excel</a>
   }
-</p>
+</div>
 
 @if (error()) {
   <div class="vacio" role="alert">

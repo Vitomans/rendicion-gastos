@@ -3,6 +3,11 @@ import { Pipe, PipeTransform } from '@angular/core';
 const miles = new Intl.NumberFormat('es-CL', { useGrouping: true });
 // La fecha del gasto es un día, sin hora: se lee y se muestra en UTC para que no se corra
 const dia = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'UTC' });
+const mesLargo = new Intl.DateTimeFormat('es-CL', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 const momento = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short' });
 
 export const enPesos = (monto: number) => `$${miles.format(monto)}`;
@@ -29,6 +34,20 @@ export function hoyEnChile(): string {
     month: '2-digit',
     day: '2-digit',
   }).format(new Date());
+}
+
+/** El mes de hoy y los anteriores, del más nuevo al más antiguo: "2026-12", "2026-11"… */
+export function ultimosMeses(cuantos: number, hoy = hoyEnChile()): string[] {
+  const [ano, mes] = hoy.split('-').map(Number);
+  return Array.from({ length: cuantos }, (_, i) =>
+    new Date(Date.UTC(ano, mes - 1 - i, 1)).toISOString().slice(0, 7),
+  );
+}
+
+/** "2026-12" es "Diciembre de 2026" */
+export function nombreDelMes(mes: string): string {
+  const nombre = mesLargo.format(new Date(`${mes}-01`));
+  return nombre[0].toUpperCase() + nombre.slice(1);
 }
 
 export function ayerEnChile(): string {

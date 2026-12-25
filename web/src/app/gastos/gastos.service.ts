@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import type { Fila } from './importar/importar';
 import { DatosGasto, Gasto, Lectura } from './gasto';
 
 /** Los cambios. Las lecturas las hace cada pantalla con httpResource. */
@@ -14,6 +15,20 @@ export class GastosService {
     if (ejemplo) cuerpo.set('ejemplo', ejemplo);
     cuerpo.set('foto', foto, 'boleta.jpg');
     return this.http.post<Lectura>('/api/boletas', cuerpo);
+  }
+
+  /** Dice qué se entendió de cada fila, sin guardar nada. */
+  revisarPlanilla(archivo: Blob): Observable<Fila[]> {
+    const cuerpo = new FormData();
+    cuerpo.set('archivo', archivo, 'gastos.xlsx');
+    return this.http.post<Fila[]>('/api/planillas/revisar', cuerpo);
+  }
+
+  importar(archivo: Blob, filas: number[]): Observable<{ guardados: number }> {
+    const cuerpo = new FormData();
+    cuerpo.set('filas', filas.join(','));
+    cuerpo.set('archivo', archivo, 'gastos.xlsx');
+    return this.http.post<{ guardados: number }>('/api/planillas/importar', cuerpo);
   }
 
   crear(datos: DatosGasto, foto: string | null = null): Observable<Gasto> {

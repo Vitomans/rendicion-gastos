@@ -3,7 +3,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { mensajeDeError } from '../../mensaje-de-error';
 import { SesionService } from '../../sesion/sesion.service';
-import { DiaPipe, PesosPipe } from '../formatos';
+import { DiaPipe, nombreDelMes, PesosPipe, ultimosMeses } from '../formatos';
 import { CATEGORIAS, ESTADOS, Gasto } from '../gasto';
 
 @Component({
@@ -19,6 +19,7 @@ export class Lista {
   // Los filtros viven en la dirección (/gastos?estado=enviado): se pueden compartir y funciona "atrás"
   readonly estado = input<string>();
   readonly categoria = input<string>();
+  readonly mes = input<string>();
 
   protected readonly categorias = Object.entries(CATEGORIAS);
   protected readonly nombreEstado = ESTADOS;
@@ -29,16 +30,26 @@ export class Lista {
   protected readonly estados = computed(() =>
     Object.entries(ESTADOS).filter(([estado]) => !this.esJefe() || estado !== 'borrador'),
   );
-  protected readonly hayFiltros = computed(() => !!this.estado() || !!this.categoria());
+  protected readonly meses = ultimosMeses(6).map((mes) => [mes, nombreDelMes(mes)]);
+
+  private readonly filtros = computed(() => {
+    const filtros: Record<string, string> = {};
+    const [estado, categoria, mes] = [this.estado(), this.categoria(), this.mes()];
+    if (estado) filtros['estado'] = estado;
+    if (categoria) filtros['categoria'] = categoria;
+    if (mes) filtros['mes'] = mes;
+    return filtros;
+  });
+  protected readonly hayFiltros = computed(() => Object.keys(this.filtros()).length > 0);
+  /** Descarga lo mismo que se ve en la lista */
+  protected readonly descarga = computed(
+    () => `/api/planillas/gastos?${new URLSearchParams(this.filtros())}`,
+  );
 
   /** Se pide de nuevo sola cuando cambian los filtros o el rol. */
   protected readonly gastos = httpResource<Gasto[]>(() => {
     if (!this.usuario()) return undefined;
-    const params: Record<string, string> = {};
-    const [estado, categoria] = [this.estado(), this.categoria()];
-    if (estado) params['estado'] = estado;
-    if (categoria) params['categoria'] = categoria;
-    return { url: '/api/gastos', params };
+    return { url: '/api/gastos', params: this.filtros() };
   });
 
   protected readonly error = computed(() => {
@@ -50,7 +61,7 @@ export class Lista {
     this.gastos.hasValue() ? this.gastos.value().reduce((suma, gasto) => suma + gasto.total, 0) : 0,
   );
 
-  protected filtrar(filtro: 'estado' | 'categoria', evento: Event) {
+  protected filtrar(filtro: 'estado' | 'categoria' | 'mes', evento: Event) {
     const valor = (evento.target as HTMLSelectElement).value;
     void this.router.navigate([], {
       queryParams: { [filtro]: valor || null },

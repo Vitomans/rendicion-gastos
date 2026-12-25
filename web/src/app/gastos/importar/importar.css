@@ -1,0 +1,90 @@
+h1:focus {
+  outline: none;
+}
+
+h2 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+h2 + p {
+  margin-top: 0;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.resumen,
+.nota {
+  color: var(--suave);
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--papel);
+  list-style: none;
+}
+
+li {
+  padding: 0.75rem 1rem;
+}
+
+li + li {
+  border-top: 1px solid var(--borde);
+}
+
+li.mala {
+  background: #fdf5f3;
+}
+
+li label {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0 0.75rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+li.mala label {
+  cursor: default;
+}
+
+li input {
+  grid-row: span 3;
+}
+
+.numero,
+.datos {
+  grid-column: 2 / -1;
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+.proveedor {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.total {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+li p {
+  /* Alineado con el texto, después de la casilla */
+  margin: 0.25rem 0 0 1.95rem;
+  font-size: 0.9rem;
+}
+
+.duda {
+  color: var(--duda);
+}

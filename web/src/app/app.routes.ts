@@ -26,6 +26,12 @@ export const routes: Routes = [
         loadComponent: () => import('./gastos/nuevo/nuevo').then((m) => m.Nuevo),
       },
       {
+        path: 'importar',
+        title: 'Importar desde Excel · Cuadra',
+        canActivate: [soloTrabajador],
+        loadComponent: () => import('./gastos/importar/importar').then((m) => m.Importar),
+      },
+      {
         path: ':id',
         title: 'Gasto · Cuadra',
         loadComponent: () => import('./gastos/detalle/detalle').then((m) => m.Detalle),

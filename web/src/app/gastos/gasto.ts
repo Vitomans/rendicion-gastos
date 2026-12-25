@@ -50,6 +50,11 @@ export interface Lectura {
   problema: string | null;
 }
 
+export interface Aviso {
+  regla: string;
+  mensaje: string;
+}
+
 export interface Gasto extends DatosGasto {
   id: string;
   estado: Estado;
@@ -62,7 +67,7 @@ export interface Gasto extends DatosGasto {
     motivo: string | null;
   }[];
   /** Lo que las reglas de la API encontraron raro. Avisan, pero no impiden enviar ni aprobar. */
-  avisos: { regla: string; mensaje: string }[];
+  avisos: Aviso[];
   /** El otro gasto con el mismo documento, si se puede abrir */
   repetidoDe: string | null;
   /** Qué puede hacer con este gasto quien lo está mirando. Lo decide la API. */

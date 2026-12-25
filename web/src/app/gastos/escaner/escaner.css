@@ -43,23 +43,6 @@ h2 {
   margin-top: 1.25rem;
 }
 
-/* El campo sigue ahí para el teclado, pero lo que se ve es su etiqueta */
-.opciones input {
-  position: absolute;
-  width: 1px;
-  min-height: 0;
-  height: 1px;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  opacity: 0;
-}
-
-.opciones label:focus-within {
-  outline: 3px solid var(--marca);
-  outline-offset: 2px;
-}
-
 /* La cámara solo se ofrece donde se toca con el dedo */
 .camara {
   display: none;

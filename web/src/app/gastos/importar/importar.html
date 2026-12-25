@@ -1,0 +1,81 @@
+@if (guardados(); as total) {
+  <h1 tabindex="-1">Planilla importada</h1>
+  <p>
+    {{ total === 1 ? 'Se guardó 1 gasto' : 'Se guardaron ' + total + ' gastos' }} como borrador.
+    Revísalos y envíalos cuando estén listos.
+  </p>
+  <div class="acciones">
+    <a class="boton" routerLink="/gastos" [queryParams]="{ estado: 'borrador' }">Ver borradores</a>
+    <button type="button" class="boton secundario" (click)="otra()">Importar otra</button>
+  </div>
+} @else if (filas(); as lista) {
+  <h1 tabindex="-1">Revisa la planilla</h1>
+  <p class="resumen">{{ resumen() }} Todavía no se guarda nada.</p>
+
+  <ul>
+    @for (fila of lista; track fila.fila) {
+      <li [class.mala]="fila.errores.length">
+        <label>
+          <input
+            type="checkbox"
+            [checked]="elegidas().has(fila.fila)"
+            [disabled]="fila.errores.length > 0"
+            (change)="marcar(fila.fila, $any($event.target).checked)"
+          />
+          <span class="numero">Fila {{ fila.fila }}</span>
+          <span class="proveedor">{{ fila.escrito.proveedor || 'Sin proveedor' }}</span>
+          <span class="total">{{ fila.escrito.total }}</span>
+          <span class="datos">{{ fila.escrito.fecha }} · {{ fila.escrito.categoria }}</span>
+        </label>
+        @for (error of fila.errores; track error) {
+          <p class="falla">{{ error }}</p>
+        }
+        @for (aviso of fila.avisos; track aviso.regla) {
+          <p class="duda">{{ aviso.mensaje }}</p>
+        }
+      </li>
+    }
+  </ul>
+
+  @if (conErrores()) {
+    <p class="nota">
+      Las filas con errores no se guardan. Corrígelas en Excel y sube la planilla de nuevo.
+    </p>
+  }
+  <p class="falla" role="alert">{{ error() }}</p>
+  <div class="acciones">
+    <button
+      type="button"
+      class="boton"
+      [disabled]="ocupado() || !elegidas().size"
+      (click)="guardar()"
+    >
+      Guardar {{ elegidas().size }} {{ elegidas().size === 1 ? 'gasto' : 'gastos' }}
+    </button>
+    <button type="button" class="boton secundario" [disabled]="ocupado()" (click)="otra()">
+      Usar otra planilla
+    </button>
+  </div>
+} @else {
+  <a class="volver" routerLink="/gastos">Volver</a>
+  <h1 tabindex="-1">Importar desde Excel</h1>
+  <p>Sube una planilla con tus gastos. Antes de guardar vas a ver qué se entendió de cada fila.</p>
+  <div class="acciones">
+    <label class="boton con-archivo">
+      Elegir planilla
+      <input type="file" accept=".xlsx" [disabled]="ocupado()" (change)="elegir($event)" />
+    </label>
+    <button type="button" class="boton secundario" [disabled]="ocupado()" (click)="probarEjemplo()">
+      Probar con una de ejemplo
+    </button>
+  </div>
+  <p role="status">{{ ocupado() ? 'Leyendo la planilla…' : '' }}</p>
+  <p class="falla" role="alert">{{ error() }}</p>
+
+  <h2>Qué columnas lleva</h2>
+  <p>
+    Fecha, Tipo (boleta o factura), Proveedor, Categoría y Total. También puede traer RUT, Número e
+    IVA, que en una factura son obligatorios.
+    <a href="/api/planillas/plantilla" download>Descargar la plantilla</a>
+  </p>
+}

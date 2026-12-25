@@ -24,11 +24,11 @@
     <h2>Sube una foto de tu boleta</h2>
     <p>La IA copia los datos y tú los revisas.</p>
     <div class="opciones">
-      <label class="boton camara">
+      <label class="boton con-archivo camara">
         Sacar una foto
         <input type="file" accept="image/*" capture="environment" (change)="elegir($event)" />
       </label>
-      <label class="boton archivo">
+      <label class="boton con-archivo archivo">
         Elegir una foto
         <input type="file" accept="image/*" (change)="elegir($event)" />
       </label>
