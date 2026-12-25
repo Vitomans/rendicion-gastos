@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnDestroy, output, signal } from '@angular/core';
-import { firstValueFrom, Subject, takeUntil } from 'rxjs';
+import { lastValueFrom, Subject, takeUntil, tap } from 'rxjs';
 import { mensajeDeError } from '../../mensaje-de-error';
 import { ayerEnChile, DiaPipe } from '../formatos';
 import { Lectura } from '../gasto';
@@ -12,6 +12,9 @@ export interface Escaneo {
   /** La foto que se subió, para mostrarla al lado del formulario */
   foto: Blob;
 }
+
+/** Cuántas veces se pregunta por la foto antes de avisar que hay fila: unos 8 segundos */
+const VUELTAS_NORMALES = 5;
 
 /** Recibe la foto de una boleta, la manda a leer y avisa cuando está lista. */
 @Component({
@@ -32,6 +35,8 @@ export class Escaner implements OnDestroy {
   /** La foto que se está leyendo */
   protected readonly leyendo = signal('');
   protected readonly ocupado = computed(() => this.leyendo() !== '');
+  /** La foto que lleva rato en la fila: se ofrece seguir sin esperarla */
+  protected readonly enFila = signal<Escaneo | null>(null);
   protected readonly encima = signal(false);
   protected readonly error = signal('');
 
@@ -56,6 +61,12 @@ export class Escaner implements OnDestroy {
     return this.leer(imagen, id);
   }
 
+  protected noEsperar({ lectura, foto }: Escaneo) {
+    this.cancelado.next();
+    const problema = 'La IA no alcanzó a leer la foto. Completa los datos a mano.';
+    this.leida.emit({ lectura: { ...lectura, leyendo: false, problema }, foto });
+  }
+
   protected cancelar() {
     this.cancelado.next();
     this.leyendo.set('');
@@ -78,6 +89,7 @@ export class Escaner implements OnDestroy {
     if (this.ocupado()) return;
     this.error.set('');
     this.leyendo.set(direccion);
+    this.enFila.set(null);
     let foto: Blob;
     try {
       foto = await achicar(direccion);
@@ -89,9 +101,16 @@ export class Escaner implements OnDestroy {
     // Se pudo cancelar mientras se achicaba
     if (this.leyendo() !== direccion) return;
     try {
-      const pedido = this.servicio.leerBoleta(foto, ejemplo).pipe(takeUntil(this.cancelado));
-      const lectura = await firstValueFrom(pedido, { defaultValue: null });
-      if (lectura) this.leida.emit({ lectura, foto });
+      let vueltas = 0;
+      const pedido = this.servicio.leerBoleta(foto, ejemplo).pipe(
+        tap((lectura) => {
+          if (lectura.leyendo && ++vueltas > VUELTAS_NORMALES) this.enFila.set({ lectura, foto });
+        }),
+        takeUntil(this.cancelado),
+      );
+      const lectura = await lastValueFrom(pedido, { defaultValue: null });
+      // Si sigue "leyendo" es porque se canceló
+      if (lectura && !lectura.leyendo) this.leida.emit({ lectura, foto });
     } catch (error) {
       this.leyendo.set('');
       this.error.set(mensajeDeError(error));

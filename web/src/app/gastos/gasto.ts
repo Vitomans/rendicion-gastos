@@ -43,6 +43,8 @@ export interface DatosGasto {
 export interface Lectura {
   /** El id de la foto que quedó guardada */
   foto: string;
+  /** La foto está en la fila: hay que volver a preguntar */
+  leyendo: boolean;
   datos: ({ [Campo in keyof DatosGasto]: DatosGasto[Campo] | null } & { tipo: Tipo }) | null;
   /** Qué conviene revisar, por campo */
   dudas: Partial<Record<keyof DatosGasto, string>>;

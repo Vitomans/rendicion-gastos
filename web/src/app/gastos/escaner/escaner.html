@@ -4,8 +4,20 @@
       <img [src]="leyendo()" alt="" />
       <span class="luz"></span>
     </div>
-    <p role="status">Leyendo la boleta…</p>
-    <button type="button" class="boton secundario" (click)="cancelar()">Cancelar</button>
+    <div role="status">
+      <p>Leyendo la boleta…</p>
+      @if (enFila()) {
+        <p class="espera">
+          Hay fila: la IA gratis lee pocas boletas por minuto. Puede tardar un par de minutos.
+        </p>
+      }
+    </div>
+    <div class="opciones">
+      @if (enFila(); as espera) {
+        <button type="button" class="boton" (click)="noEsperar(espera)">Completar a mano</button>
+      }
+      <button type="button" class="boton secundario" (click)="cancelar()">Cancelar</button>
+    </div>
   </div>
 } @else {
   <section
@@ -51,7 +63,7 @@
   </ul>
 
   <p class="nota">
-    La foto la lee una IA externa (Groq) y aquí se borra a las 24 horas. No subas boletas con datos
-    personales. Los ejemplos son inventados y ya están leídos.
+    La foto la lee una IA externa (Groq) y aquí se borra sola en uno o dos días. No subas boletas
+    con datos personales. Los ejemplos son inventados y ya están leídos.
   </p>
 }

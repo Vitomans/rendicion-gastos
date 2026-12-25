@@ -7,6 +7,7 @@ import { Formulario } from './formulario';
 
 const LECTURA: Lectura = {
   foto: 'abc',
+  leyendo: false,
   datos: {
     tipo: 'boleta',
     proveedor: 'Café',
@@ -53,7 +54,13 @@ describe('Formulario con una lectura', () => {
 
   it('si no se pudo leer, dice por qué y deja los campos vacíos', async () => {
     const problema = 'La IA está ocupada.';
-    const { html, campo } = await mostrar({ foto: 'abc', datos: null, dudas: {}, problema });
+    const { html, campo } = await mostrar({
+      foto: 'abc',
+      leyendo: false,
+      datos: null,
+      dudas: {},
+      problema,
+    });
     expect(html.querySelector('.aviso')!.textContent).toContain(problema);
     expect(campo('proveedor').value).toBe('');
   });

@@ -92,6 +92,45 @@ test('si la IA no puede leer, lo explica y se sigue a mano', async ({ page }) =>
   await seVeLaFoto(page);
 });
 
+/** Como responde la API cuando la foto queda en la fila. La IA la lee después de unas preguntas. */
+async function conFila(page: Page, preguntas: number) {
+  let lectura = {};
+  await page.route('/api/boletas', async (ruta) => {
+    const respuesta = await ruta.fetch();
+    lectura = await respuesta.json();
+    const espera = { ...lectura, leyendo: true, datos: null, dudas: {} };
+    await ruta.fulfill({ response: respuesta, json: espera });
+  });
+  await page.route('/api/boletas/*', async (ruta) => {
+    const lista = preguntas-- <= 0;
+    await ruta.fulfill({ json: lista ? lectura : { ...lectura, leyendo: true, datos: null } });
+  });
+}
+
+test('si la foto queda en la fila, espera hasta que la IA la lee', async ({ page }) => {
+  await conFila(page, 2);
+  await abrirEscaner(page);
+  await elegirFoto(page);
+  await expect(page.getByText('Leyendo la boleta…')).toBeVisible();
+  await expect(page.getByLabel('Proveedor', { exact: true })).toHaveValue('Almacén de Mentira');
+  await expect(page.getByText('La IA no alcanzó')).toHaveCount(0);
+});
+
+test('si la fila es larga, se puede seguir a mano con la misma foto', async ({ page }) => {
+  await conFila(page, 1000);
+  await abrirEscaner(page);
+  await elegirFoto(page);
+  await page.getByRole('button', { name: 'Completar a mano' }).click({ timeout: 20_000 });
+  await expect(page.getByText('La IA no alcanzó a leer la foto.')).toBeVisible();
+  await seVeLaFoto(page);
+  await page.getByLabel('Proveedor', { exact: true }).fill('Kiosco Dos');
+  await page.getByLabel('Total').fill('2.500');
+  await page.getByLabel('Categoría').selectOption({ label: 'Otros' });
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  await expect(page.getByRole('heading', { name: 'Kiosco Dos' })).toBeVisible();
+  await seVeLaFoto(page);
+});
+
 test('se puede cancelar, y un archivo que no es una foto se rechaza', async ({ page }) => {
   await abrirEscaner(page);
   await elegirFoto(page);
