@@ -1,5 +1,6 @@
 import { diaEnChile, diasEntre } from './fechas';
 import type { Categoria, Gasto } from './gasto.schema';
+import { simplificar } from './textos';
 
 // Las reglas avisan y las personas deciden: un aviso no impide enviar ni aprobar.
 // Cada regla es una función sin base de datos: recibe datos y devuelve un mensaje, o null si está bien.
@@ -78,16 +79,10 @@ export function revisarIva(iva: number | null, total: number): string | null {
     : `El IVA no calza con el total: debería ser cerca de ${enPesos(esperado)}.`;
 }
 
-const sinTildes = (texto: string) =>
-  texto
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-
 /** Si los dos llevan número, manda el número. Si falta alguno, se comparan proveedor, fecha y total. */
 export function esElMismoDocumento(a: GastoARevisar, b: GastoARevisar): boolean {
   const mismoProveedor =
-    a.rut && b.rut ? a.rut === b.rut : sinTildes(a.proveedor) === sinTildes(b.proveedor);
+    a.rut && b.rut ? a.rut === b.rut : simplificar(a.proveedor) === simplificar(b.proveedor);
   if (!mismoProveedor) return false;
   if (a.numero && b.numero) return a.numero === b.numero;
   return a.fecha === b.fecha && a.total === b.total;

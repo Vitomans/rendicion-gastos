@@ -1,19 +1,15 @@
 import {
-  type ArgumentsHost,
   BadRequestException,
   Body,
-  Catch,
   Controller,
-  type ExceptionFilter,
-  PayloadTooLargeException,
   Post,
   UploadedFile,
   UseFilters,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Response } from 'express';
 import { z } from 'zod';
+import { ArchivoMuyPesado } from '../archivo-muy-pesado';
 import { SoloRoles, UsuarioActual } from '../sesion/decoradores';
 import type { Usuario } from '../sesion/usuario';
 import { BoletasService } from './boletas.service';
@@ -26,22 +22,13 @@ const esquemaSubida = z.object({
   ejemplo: z.enum(EJEMPLOS, { error: 'ese ejemplo no existe' }).optional(),
 });
 
-/** El aviso de una foto muy pesada viene en inglés: aquí se cambia. */
-@Catch(PayloadTooLargeException)
-class FotoMuyPesada implements ExceptionFilter {
-  catch(_error: PayloadTooLargeException, host: ArgumentsHost) {
-    const message = 'La foto es demasiado pesada.';
-    host.switchToHttp().getResponse<Response>().status(413).json({ statusCode: 413, message });
-  }
-}
-
 @Controller('boletas')
 @SoloRoles('trabajador')
 export class BoletasController {
   constructor(private readonly boletas: BoletasService) {}
 
   @Post()
-  @UseFilters(FotoMuyPesada)
+  @UseFilters(new ArchivoMuyPesado('La foto es demasiado pesada.'))
   // La foto queda en memoria: no se escribe en el disco del servidor
   @UseInterceptors(FileInterceptor('foto', { limits: { fileSize: PESO_MAXIMO, files: 1 } }))
   leer(

@@ -5,7 +5,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { PESO_MAXIMO } from '../src/boletas/boletas.controller';
 import { FOTOS_POR_ESPACIO } from '../src/boletas/boletas.service';
-import { LECTURAS_POR_VISITANTE } from '../src/boletas/cuotas.service';
+import { LECTURAS_POR_VISITANTE } from '../src/ia/cuotas.service';
 import { LectorOcupado } from '../src/boletas/lector';
 import { levantarApi } from './levantar-api';
 

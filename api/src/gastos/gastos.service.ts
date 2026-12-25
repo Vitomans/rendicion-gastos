@@ -7,7 +7,7 @@ import type { DatosGasto, Filtros, NuevoGasto } from './datos-gasto';
 import { EJEMPLOS, historialDe } from './ejemplos';
 import { diaEnChile, restarDias } from './fechas';
 import { Gasto, type Movimiento } from './gasto.schema';
-import { buscarRepetido, type GastoARevisar, revisar } from './reglas';
+import { type Aviso, buscarRepetido, type GastoARevisar, revisar } from './reglas';
 
 /** Tope por visitante, para que nadie llene la base de datos gratis. */
 export const MAXIMO_POR_ESPACIO = 200;
@@ -22,12 +22,17 @@ const movimiento = (
  * Lo que un usuario puede ver. Todas las búsquedas parten de aquí.
  * El trabajador ve lo suyo. El jefe ve lo del equipo, menos los borradores: son privados hasta enviarlos.
  */
-function visiblesPara({ espacio, rol, id }: Usuario): QueryFilter<Gasto> {
+export function visiblesPara({ espacio, rol, id }: Usuario): QueryFilter<Gasto> {
   const delEspacio = { espacio: new Types.ObjectId(espacio) };
   return rol === 'trabajador'
     ? { ...delEspacio, 'autor.id': id }
     : { ...delEspacio, estado: { $ne: 'borrador' } };
 }
+
+/** Las fechas son textos "2026-12-24": se pueden comparar en orden alfabético. */
+export const delMes = (mes: string): QueryFilter<Gasto> => ({
+  fecha: { $gte: `${mes}-01`, $lte: `${mes}-31` },
+});
 
 /** Las mismas reglas de los filtros de abajo, para que la página sepa qué botones mostrar. */
 function permisosDe(gasto: Gasto, usuario: Usuario) {
@@ -66,11 +71,11 @@ export class GastosService {
     private readonly boletas: BoletasService,
   ) {}
 
-  async listar(usuario: Usuario, filtros: Filtros) {
+  async listar(usuario: Usuario, { mes, ...filtros }: Filtros) {
     const [encontrados, otros] = await Promise.all([
       this.gastos
         // Con $and, un filtro no puede reemplazar a lo que el usuario tiene permitido ver
-        .find({ $and: [visiblesPara(usuario), filtros] })
+        .find({ $and: [visiblesPara(usuario), filtros, mes ? delMes(mes) : {}] })
         .sort({ fecha: -1, _id: -1 })
         .lean(),
       this.paraComparar(usuario),
@@ -89,19 +94,35 @@ export class GastosService {
   }
 
   async crear(usuario: Usuario, { foto, ...datos }: NuevoGasto) {
-    const espacio = new Types.ObjectId(usuario.espacio);
-    if ((await this.gastos.countDocuments({ espacio })) >= MAXIMO_POR_ESPACIO) {
-      throw new ConflictException(`Esta demo guarda hasta ${MAXIMO_POR_ESPACIO} gastos.`);
-    }
+    await this.revisarTope(usuario, 1);
     const gasto = await this.gastos.create({
-      ...datos,
+      ...this.borrador(usuario, datos),
       foto: foto && (await this.boletas.usar(usuario, foto)),
-      espacio,
-      autor: { id: usuario.id, nombre: usuario.nombre },
-      historial: [movimiento('creado', usuario.nombre)],
-      venceEn: usuario.venceEn,
     });
     return this.responder(gasto.toObject(), usuario);
+  }
+
+  /** Guarda todos o ninguno: si no caben, no queda la mitad. */
+  async crearVarios(usuario: Usuario, datos: DatosGasto[]): Promise<void> {
+    await this.revisarTope(usuario, datos.length);
+    await this.gastos.insertMany(datos.map((d) => this.borrador(usuario, d)));
+  }
+
+  /** Los avisos que tendrían estos gastos si se guardaran, comparados también entre ellos. */
+  async avisosDe(usuario: Usuario, nuevos: DatosGasto[]): Promise<Aviso[][]> {
+    const anteriores = await this.paraComparar(usuario);
+    const ahora = new Date();
+    return nuevos.map((datos) => {
+      const gasto: GastoARevisar = {
+        ...this.borrador(usuario, datos),
+        _id: new Types.ObjectId(),
+        estado: 'borrador',
+      };
+      const avisos = revisar(gasto, anteriores, ahora);
+      // Si dos filas son iguales, solo la segunda se marca como repetida
+      anteriores.push(gasto);
+      return avisos;
+    });
   }
 
   /** Sirve para un borrador o para corregir uno rechazado, que vuelve a ser borrador. */
@@ -184,6 +205,23 @@ export class GastosService {
 
   async borrarEspacio(espacio: string): Promise<void> {
     await Promise.all([this.gastos.deleteMany({ espacio }), this.boletas.borrarEspacio(espacio)]);
+  }
+
+  private borrador({ espacio, id, nombre, venceEn }: Usuario, datos: DatosGasto) {
+    return {
+      ...datos,
+      espacio: new Types.ObjectId(espacio),
+      autor: { id, nombre },
+      historial: [movimiento('creado', nombre)],
+      venceEn,
+    };
+  }
+
+  private async revisarTope({ espacio }: Usuario, nuevos: number): Promise<void> {
+    const guardados = await this.gastos.countDocuments({ espacio: new Types.ObjectId(espacio) });
+    if (guardados + nuevos > MAXIMO_POR_ESPACIO) {
+      throw new ConflictException(`Esta demo guarda hasta ${MAXIMO_POR_ESPACIO} gastos.`);
+    }
   }
 
   private async buscar(usuario: Usuario, id: string): Promise<Gasto> {

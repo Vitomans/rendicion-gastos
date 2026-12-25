@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Entorno, validarEntorno } from './config/entorno';
 import { GastosModule } from './gastos/gastos.module';
+import { PlanillasModule } from './planillas/planillas.module';
 import { SaludModule } from './salud/salud.module';
 import { SesionModule } from './sesion/sesion.module';
 
@@ -19,6 +20,7 @@ import { SesionModule } from './sesion/sesion.module';
     SaludModule,
     SesionModule,
     GastosModule,
+    PlanillasModule,
   ],
 })
 export class AppModule {}

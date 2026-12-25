@@ -72,9 +72,15 @@ export const esquemaRechazo = z.object({
 });
 export type Rechazo = z.infer<typeof esquemaRechazo>;
 
+/** Un mes, como "2026-12" */
+export const esquemaMes = z
+  .string({ error: 'ese mes no existe' })
+  .regex(/^20\d{2}-(0[1-9]|1[0-2])$/, 'ese mes no existe');
+
 export const esquemaFiltros = z.object({
   estado: z.enum(ESTADOS, { error: 'ese estado no existe' }).optional(),
   categoria: z.enum(CATEGORIAS, { error: 'esa categoría no existe' }).optional(),
+  mes: esquemaMes.optional(),
 });
 export type Filtros = z.infer<typeof esquemaFiltros>;
 

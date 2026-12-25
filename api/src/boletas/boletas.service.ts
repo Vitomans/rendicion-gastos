@@ -9,7 +9,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { diaEnChile } from '../gastos/fechas';
 import type { Usuario } from '../sesion/usuario';
-import { CuotasService } from './cuotas.service';
+import { CuotasService } from '../ia/cuotas.service';
 import { type Ejemplo, lecturaDeEjemplo } from './ejemplos';
 import { Foto } from './foto.schema';
 import { tipoDeImagen } from './imagen';
