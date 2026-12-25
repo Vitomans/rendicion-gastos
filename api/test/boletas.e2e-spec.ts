@@ -51,6 +51,7 @@ describe('Boletas', () => {
       datos: { proveedor: 'Kiosco', total: 5000, categoria: null },
       dudas: { categoria: 'No se pudo leer. Complétalo.' },
       problema: null,
+      leyendo: false,
     });
   });
 
@@ -131,6 +132,11 @@ describe('Boletas', () => {
   });
 
   describe('la foto del gasto', () => {
+    /** Si queda algo de esa foto: lo que se sabe de ella o la imagen misma */
+    const quedan = async (foto: string) =>
+      (await conexion.model('Foto').exists({ _id: foto })) !== null ||
+      (await conexion.model('Archivo').exists({ _id: new RegExp(`${foto}$`) })) !== null;
+
     async function crearConFoto(persona: Visitante) {
       const { foto } = (await subir(persona).expect(201)).body as { foto: string };
       const { body } = await persona
@@ -179,8 +185,9 @@ describe('Boletas', () => {
       const { id, foto } = await crearConFoto(persona);
       await persona.put(`/api/gastos/${id}`).send(GASTO).expect(200);
       await persona.get(`/api/gastos/${id}/foto`).expect(200);
+      expect(await quedan(foto)).toBe(true);
       await persona.delete(`/api/gastos/${id}`).expect(204);
-      expect(await conexion.model('Foto').findById(foto)).toBeNull();
+      expect(await quedan(foto)).toBe(false);
     });
 
     it('un gasto escrito a mano no tiene foto', async () => {
@@ -194,7 +201,7 @@ describe('Boletas', () => {
       const persona = await visitante();
       const { foto } = await crearConFoto(persona);
       await persona.delete('/api/sesion').expect(204);
-      expect(await conexion.model('Foto').findById(foto)).toBeNull();
+      expect(await quedan(foto)).toBe(false);
     });
   });
 });

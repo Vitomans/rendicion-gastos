@@ -15,6 +15,15 @@ const esquema = z
       .string()
       .refine((clave) => !clave || clave.length >= 32, 'usa una clave de 32 letras o más')
       .optional(),
+    /** "local": la API guarda y lee las fotos sola. "aws": usa S3, una fila en SQS y una Lambda. */
+    FILA: z.enum(['local', 'aws'], { error: 'elige local o aws' }).default('local'),
+    // El resto, solo para FILA=aws. No se llama AWS_REGION porque ese nombre lo ocupan Vercel y Lambda.
+    REGION_AWS: z.string().optional(),
+    BUCKET_FOTOS: z.string().optional(),
+    URL_FILA: z.string().optional(),
+    /** Las claves de AWS. La Lambda no las lleva: usa los permisos de su rol. */
+    CLAVE_AWS_ID: z.string().optional(),
+    CLAVE_AWS: z.string().optional(),
     /** Cuántas boletas lee la IA al día, entre todos los visitantes */
     LECTURAS_POR_DIA: z.coerce.number().int().min(0).default(60),
     /** Cuántas preguntas entiende la IA al día, entre todos los visitantes */
@@ -23,6 +32,10 @@ const esquema = z
   .refine(({ IA, GROQ_API_KEY }) => IA !== 'groq' || GROQ_API_KEY, {
     path: ['GROQ_API_KEY'],
     error: 'falta la clave de Groq (o usa IA=mentira)',
+  })
+  .refine((e) => e.FILA !== 'aws' || (e.REGION_AWS && e.BUCKET_FOTOS && e.URL_FILA), {
+    path: ['FILA'],
+    error: 'para usar aws faltan REGION_AWS, BUCKET_FOTOS o URL_FILA (o usa FILA=local)',
   });
 
 export type Entorno = z.infer<typeof esquema>;

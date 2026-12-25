@@ -6,12 +6,12 @@ import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { configurarApp } from '../src/configurar-app';
 
-/** Levanta la API completa, con los índices de MongoDB ya creados. Se puede cambiar una pieza por otra. */
+/** Levanta la API completa, con los índices de MongoDB ya creados. Se pueden cambiar piezas por otras. */
 export async function levantarApi(
-  cambio?: [pieza: InjectionToken, otra: object],
+  ...cambios: [pieza: InjectionToken, otra: object][]
 ): Promise<INestApplication<App>> {
   const armado = Test.createTestingModule({ imports: [AppModule] });
-  if (cambio) armado.overrideProvider(cambio[0]).useValue(cambio[1]);
+  for (const [pieza, otra] of cambios) armado.overrideProvider(pieza).useValue(otra);
   const modulo = await armado.compile();
   const app = modulo.createNestApplication<INestApplication<App>>();
   configurarApp(app);

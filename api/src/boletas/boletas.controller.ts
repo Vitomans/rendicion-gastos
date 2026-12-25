@@ -2,6 +2,8 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
+  Param,
   Post,
   UploadedFile,
   UseFilters,
@@ -22,6 +24,8 @@ const esquemaSubida = z.object({
   ejemplo: z.enum(EJEMPLOS, { error: 'ese ejemplo no existe' }).optional(),
 });
 
+const esquemaFoto = z.string().regex(/^[0-9a-f]{24}$/i, 'esa foto no existe');
+
 @Controller('boletas')
 @SoloRoles('trabajador')
 export class BoletasController {
@@ -37,6 +41,12 @@ export class BoletasController {
     @Body({ schema: esquemaSubida }) { ejemplo }: { ejemplo?: Ejemplo },
   ) {
     if (!archivo) throw new BadRequestException('Falta la foto.');
-    return this.boletas.leer(usuario, archivo.buffer, ejemplo);
+    return this.boletas.subir(usuario, archivo.buffer, ejemplo);
+  }
+
+  /** La página pregunta aquí cómo va una foto que quedó en la fila. */
+  @Get(':id')
+  consultar(@UsuarioActual() usuario: Usuario, @Param('id', { schema: esquemaFoto }) id: string) {
+    return this.boletas.consultar(usuario, id);
   }
 }

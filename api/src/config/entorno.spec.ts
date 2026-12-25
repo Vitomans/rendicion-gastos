@@ -26,6 +26,13 @@ describe('validarEntorno', () => {
     expect(() => validarEntorno({ MONGODB_URI, IA, CLAVE_N8N: 'corta' })).toThrow('32 letras');
   });
 
+  it('para usar AWS pide todos los datos', () => {
+    const aws = { MONGODB_URI, IA, FILA: 'aws', REGION_AWS: 'us-east-1', BUCKET_FOTOS: 'fotos' };
+    expect(validarEntorno({ MONGODB_URI, IA }).FILA).toBe('local');
+    expect(() => validarEntorno(aws)).toThrow('FILA: para usar aws faltan');
+    expect(validarEntorno({ ...aws, URL_FILA: 'https://fila' }).FILA).toBe('aws');
+  });
+
   it('no muestra la conexión en el error, porque lleva la contraseña', () => {
     const conClave = () => validarEntorno({ MONGODB_URI: 'http://usuario:secreta@servidor' });
     expect(conClave).toThrow('debe empezar con mongodb://');

@@ -54,11 +54,11 @@ export class CuotasService {
   }
 
   /** Devuelve un uso que no se llegó a hacer. */
-  async devolver(usuario: Usuario, uso: Uso): Promise<void> {
+  async devolver(usuario: Pick<Usuario, 'espacio'>, uso: Uso): Promise<void> {
     await Promise.all(Object.values(this.contadores(usuario, uso)).map((id) => this.restar(id)));
   }
 
-  private contadores({ espacio }: Usuario, uso: Uso) {
+  private contadores({ espacio }: Pick<Usuario, 'espacio'>, uso: Uso) {
     return {
       delVisitante: `visitante:${uso}:${espacio}`,
       delDia: `dia:${uso}:${diaEnChile(new Date())}`,
