@@ -24,8 +24,13 @@
           />
           <span class="numero">Fila {{ fila.fila }}</span>
           <span class="proveedor">{{ fila.escrito.proveedor || 'Sin proveedor' }}</span>
-          <span class="total">{{ fila.escrito.total }}</span>
-          <span class="datos">{{ fila.escrito.fecha }} · {{ fila.escrito.categoria }}</span>
+          @if (fila.datos; as datos) {
+            <span class="total">{{ datos.total | pesos }}</span>
+            <span class="datos">{{ datos.fecha | dia }} · {{ categorias[datos.categoria] }}</span>
+          } @else {
+            <span class="total">{{ fila.escrito.total }}</span>
+            <span class="datos">{{ fila.escrito.fecha }} · {{ fila.escrito.categoria }}</span>
+          }
         </label>
         @for (error of fila.errores; track error) {
           <p class="falla">{{ error }}</p>

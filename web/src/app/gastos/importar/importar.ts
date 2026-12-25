@@ -11,13 +11,16 @@ import {
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { mensajeDeError } from '../../mensaje-de-error';
-import { Aviso } from '../gasto';
+import { DiaPipe, PesosPipe } from '../formatos';
+import { Aviso, CATEGORIAS, DatosGasto } from '../gasto';
 import { GastosService } from '../gastos.service';
 
 /** Una fila de la planilla, como la entendió la API */
 export interface Fila {
   fila: number;
   escrito: Record<'fecha' | 'proveedor' | 'categoria' | 'total', string>;
+  /** Lo que se entendió. Es null si hay errores: ahí se muestra lo escrito. */
+  datos: DatosGasto | null;
   errores: string[];
   avisos: Aviso[];
 }
@@ -25,7 +28,7 @@ export interface Fila {
 /** Importa una planilla en dos pasos: primero muestra qué se entendió y después guarda lo elegido. */
 @Component({
   selector: 'app-importar',
-  imports: [RouterLink],
+  imports: [DiaPipe, PesosPipe, RouterLink],
   styleUrl: './importar.css',
   templateUrl: './importar.html',
 })
@@ -34,6 +37,8 @@ export class Importar {
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
   private readonly pantalla = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  protected readonly categorias = CATEGORIAS;
 
   /** Se manda de nuevo al guardar: la API no se queda con nada entre un paso y el otro. */
   private archivo: Blob | null = null;

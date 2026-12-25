@@ -1,0 +1,120 @@
+.mes {
+  margin-top: 2rem;
+  transition: opacity 0.15s;
+}
+
+.mes.cargando {
+  opacity: 0.55;
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 0;
+  padding: 1rem 0.5rem 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--papel);
+  list-style: none;
+}
+
+/* El monto va pegado sobre su columna: los dos se apoyan en la misma línea */
+.columnas a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 11rem;
+  border-radius: 0.5rem;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+
+.columnas .monto {
+  color: var(--suave);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.columna {
+  flex: none;
+  width: 1.5rem;
+  min-height: 1px;
+  border-radius: 4px 4px 0 0;
+  background: #9cc4b7;
+}
+
+.columnas a:hover .columna {
+  background: #6fa998;
+}
+
+.nombre {
+  align-self: stretch;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--borde);
+}
+
+.columnas [aria-current] .columna {
+  background: var(--marca);
+}
+
+.columnas [aria-current] .nombre,
+.columnas [aria-current] .monto {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+}
+
+dl div,
+.tablas app-barras {
+  padding: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--papel);
+}
+
+dt {
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.tablas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.nota {
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 34rem) {
+  dl {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  dl div:first-child {
+    grid-column: 1 / -1;
+  }
+}

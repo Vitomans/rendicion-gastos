@@ -124,7 +124,7 @@ const valorDe = (medida: Medida, { total, cantidad }: Pick<SumaDeGrupo, 'total' 
 
 function enPalabras(medida: Medida, suma: Pick<SumaDeGrupo, 'total' | 'cantidad'>): string {
   const gastos = suma.cantidad === 1 ? '1 gasto' : `${suma.cantidad} gastos`;
-  if (medida === 'cantidad') return suma.cantidad === 1 ? 'Es 1 gasto.' : `Son ${gastos}.`;
+  if (medida === 'cantidad') return `${gastos}.`;
   if (medida === 'promedio') {
     return `En promedio, ${enPesos(valorDe(medida, suma))} por gasto (${gastos}).`;
   }

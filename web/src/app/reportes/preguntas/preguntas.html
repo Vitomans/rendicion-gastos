@@ -1,0 +1,56 @@
+<form (submit)="preguntar($event)">
+  <label for="pregunta">Pregunta por tus gastos</label>
+  <div class="campo">
+    <input
+      id="pregunta"
+      maxlength="200"
+      autocomplete="off"
+      placeholder="¿Cuánto gastamos en alojamiento el mes pasado?"
+      [value]="escrita()"
+      (input)="escrita.set($any($event.target).value)"
+    />
+    <button class="boton" [disabled]="ocupado()">Preguntar</button>
+  </div>
+</form>
+
+@if (sugeridas.hasValue()) {
+  <ul aria-label="Preguntas sugeridas">
+    @for (sugerida of sugeridas.value(); track sugerida.id) {
+      <li>
+        <button type="button" [disabled]="ocupado()" (click)="usarSugerida(sugerida)">
+          {{ sugerida.texto }}
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+<div role="status">
+  @if (ocupado()) {
+    <p>Buscando…</p>
+  } @else if (respuesta(); as r) {
+    <div class="respuesta" [class.sin-respuesta]="r.problema">
+      <p class="pregunta">{{ hecha() }}</p>
+      @if (ganador(); as g) {
+        <p class="texto">{{ g.nombre }}: {{ g.texto }}</p>
+        <p>En total: {{ r.texto }}</p>
+      } @else {
+        <p class="texto">{{ r.texto ?? r.problema }}</p>
+      }
+      @if (r.gasto) {
+        <a [routerLink]="['/gastos', r.gasto]">Ver el gasto</a>
+      }
+      @if (grupos().length) {
+        <app-barras titulo="Comparación" [barras]="grupos()" />
+      }
+      @if (busqueda().length) {
+        <p class="busqueda">Se buscó: {{ busqueda().join(' · ') }}</p>
+      }
+    </div>
+  }
+</div>
+<p class="falla" role="alert">{{ error() }}</p>
+<p class="nota">
+  Lo que escribas lo lee una IA externa (Groq) solo para entender la pregunta. Los números los
+  calcula el sistema. Las sugeridas no usan IA.
+</p>

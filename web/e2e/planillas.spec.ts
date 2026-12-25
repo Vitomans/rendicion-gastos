@@ -16,6 +16,9 @@ test('importa una planilla: muestra los errores y guarda solo lo elegido', async
   await expect(repetida).toContainText('Este documento parece estar en otro gasto.');
   await expect(repetida.getByRole('checkbox')).not.toBeChecked();
 
+  // Escrito como "$ 32.000" y "combustible": se muestra lo que se entendió
+  await expect(enLaLista(page, 'Bencinera La Curva')).toContainText('$32.000');
+  await expect(enLaLista(page, 'Bencinera La Curva')).toContainText('Combustible');
   await enLaLista(page, 'Radiotaxi Los Aromos').getByRole('checkbox').uncheck();
   await page.getByRole('button', { name: 'Guardar 3 gastos' }).click();
   await expect(page.getByText('Se guardaron 3 gastos como borrador.')).toBeVisible();
@@ -37,7 +40,7 @@ test('lo que se descarga de la lista se puede volver a subir', async ({ page }) 
   await page.getByRole('link', { name: 'Importar Excel' }).click();
   await page.getByLabel('Elegir planilla').setInputFiles(await descarga.path());
   // Se guardó con un nombre al azar, sin .xlsx: igual se abre, porque se mira lo que hay adentro
-  await expect(enLaLista(page, 'Ferretería El Tornillo')).toContainText('57120');
+  await expect(enLaLista(page, 'Ferretería El Tornillo')).toContainText('$57.120');
   await expect(page.getByRole('button', { name: 'Guardar 0 gastos' })).toBeDisabled();
 });
 

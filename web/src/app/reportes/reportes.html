@@ -1,0 +1,65 @@
+<h1>Reportes</h1>
+
+<app-preguntas />
+
+@if (error()) {
+  <div class="vacio" role="alert">
+    <p>{{ error() }}</p>
+    <button type="button" class="boton secundario" (click)="pedido.reload()">Reintentar</button>
+    <a routerLink="/reportes">Ver este mes</a>
+  </div>
+} @else if (reporte(); as r) {
+  <section class="mes" aria-labelledby="mes" [class.cargando]="pedido.isLoading()">
+    <h2 id="mes">{{ nombreDelMes(r.mes) }}</h2>
+
+    <ol class="columnas" aria-label="Total por mes. Elige uno para ver su detalle.">
+      @for (columna of columnas(); track columna.mes) {
+        <li>
+          <a
+            routerLink="/reportes"
+            [queryParams]="{ mes: columna.mes === actual ? null : columna.mes }"
+            [attr.aria-current]="columna.mes === r.mes ? 'true' : null"
+            [attr.aria-label]="columna.lectura"
+            [title]="columna.lectura"
+          >
+            <span class="monto">{{ columna.monto }}</span>
+            <span class="columna" [style.height.rem]="columna.alto"></span>
+            <span class="nombre">{{ columna.corto }}</span>
+          </a>
+        </li>
+      }
+    </ol>
+
+    <dl>
+      <div>
+        <dt>{{ esJefe() ? 'Gastado por el equipo' : 'Gastado por ti' }}</dt>
+        <dd>{{ r.total | pesos }}</dd>
+      </div>
+      <div>
+        <dt>Aprobado</dt>
+        <dd>{{ r.aprobado | pesos }}</dd>
+      </div>
+      <div>
+        <dt>Por revisar</dt>
+        <dd>{{ r.porRevisar | pesos }}</dd>
+      </div>
+    </dl>
+
+    @if (r.cantidad) {
+      <div class="tablas">
+        <app-barras titulo="Por categoría" [barras]="porCategoria()" />
+        @if (esJefe()) {
+          <app-barras titulo="Por persona" [barras]="porPersona()" />
+        }
+      </div>
+    } @else {
+      <p class="vacio">Este mes no tiene gastos enviados.</p>
+    }
+    <p class="nota">
+      Suma lo enviado y lo aprobado. Los borradores y los rechazados no cuentan.
+      <a routerLink="/gastos" [queryParams]="{ mes: r.mes }">Ver los gastos de este mes</a>
+    </p>
+  </section>
+} @else {
+  <p role="status">Cargando el reporte…</p>
+}

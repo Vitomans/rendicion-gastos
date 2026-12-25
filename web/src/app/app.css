@@ -15,8 +15,30 @@ header {
   text-decoration: none;
 }
 
+nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-right: auto;
+}
+
+nav a {
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.5rem;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+nav a:hover,
+nav .actual {
+  background: var(--fondo);
+}
+
+nav .actual {
+  font-weight: 700;
+}
+
 header p {
-  margin: 0 auto 0 0;
+  margin: 0;
 }
 
 header span {

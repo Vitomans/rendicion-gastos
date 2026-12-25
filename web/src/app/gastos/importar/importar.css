@@ -59,6 +59,7 @@ li.mala label {
 }
 
 li input {
+  margin: 0;
   grid-row: span 3;
 }
 

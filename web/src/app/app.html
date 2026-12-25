@@ -1,6 +1,10 @@
 @if (usuario(); as u) {
   <header>
     <a class="marca" routerLink="/gastos">Cuadra</a>
+    <nav aria-label="Secciones">
+      <a routerLink="/gastos" routerLinkActive="actual" ariaCurrentWhenActive="page">Gastos</a>
+      <a routerLink="/reportes" routerLinkActive="actual" ariaCurrentWhenActive="page">Reportes</a>
+    </nav>
     <p>
       {{ u.nombre }} <span>{{ u.rol }}</span>
     </p>

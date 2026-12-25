@@ -133,7 +133,7 @@ describe('Reportes y preguntas', () => {
       ['proveedor', { proveedor: 'negocio 16' }, '$16.000 en 1 gasto.'],
       ['período', { desde: `${MES_PASADO}-01`, hasta: `${MES_PASADO}-28` }, '$32.000 en 1 gasto.'],
       ['monto', { montoMinimo: 2_000, montoMaximo: 16_000 }, '$18.000 en 2 gastos.'],
-      ['cantidad', { medida: 'cantidad' }, 'Son 4 gastos.'],
+      ['cantidad', { medida: 'cantidad' }, '4 gastos.'],
       ['promedio', { medida: 'promedio' }, 'En promedio, $12.750 por gasto (4 gastos).'],
       ['mayor', { medida: 'mayor' }, 'El más caro es Negocio 32000, de Diego Fuentes: $32.000.'],
       ['sin resultados', { categoria: 'otros' }, 'No hay gastos con esas condiciones.'],
@@ -222,7 +222,7 @@ describe('Reportes y preguntas', () => {
       expect(textos).toEqual([
         '$17.000 en 2 gastos.',
         '$51.000 en 4 gastos.',
-        'Es 1 gasto.',
+        '1 gasto.',
         'El más caro es Negocio 32000, de Diego Fuentes: $32.000.',
       ]);
       expect(traducir).not.toHaveBeenCalled();

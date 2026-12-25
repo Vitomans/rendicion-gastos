@@ -21,7 +21,7 @@ test('el trabajador envía, el jefe rechaza, se corrige y el jefe aprueba', asyn
 
   // El borrador es privado: el jefe todavía no lo ve
   await verComo(page, 'jefe');
-  await expect(enLaLista(page, 'Servicentro Ruta Sur')).toContainText('Diego Fuentes');
+  await expect(enLaLista(page, 'Parrilla El Quincho')).toContainText('Valentina Mora');
   await expect(enLaLista(page, 'Panadería Central')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Nuevo gasto' })).toHaveCount(0);
 
@@ -109,16 +109,16 @@ test('los filtros quedan en la dirección y sobreviven al recargar', async ({ pa
   await entrar(page, 'trabajador');
   await page.getByLabel('Estado').selectOption({ label: 'Aprobado' });
   await expect(page).toHaveURL('/gastos?estado=aprobado');
-  await expect(page.getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('listitem')).toHaveCount(5);
 
   await page.reload();
   await expect(page.getByLabel('Estado')).toHaveValue('aprobado');
-  await expect(enLaLista(page, 'Hostal Puerto Claro')).toBeVisible();
+  await expect(enLaLista(page, 'Hostal Puerto Claro').first()).toBeVisible();
 
-  await page.getByLabel('Categoría').selectOption({ label: 'Transporte' });
+  await page.getByLabel('Categoría').selectOption({ label: 'Combustible' });
   await page.getByRole('link', { name: 'Quitar filtros' }).click();
   await expect(page.getByLabel('Estado')).toHaveValue('');
-  await expect(page.getByRole('listitem')).toHaveCount(5);
+  await expect(page.getByRole('listitem')).toHaveCount(9);
 });
 
 test('al salir se borran los gastos y no se puede volver', async ({ page }) => {

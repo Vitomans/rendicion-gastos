@@ -16,9 +16,9 @@ export class PlanillasService {
     const filas = await this.leer(archivo);
     const buenas = filas.flatMap(({ datos }) => (datos ? [datos] : []));
     const avisos = await this.gastos.avisosDe(usuario, buenas);
-    return filas.map(({ datos, ...fila }) => ({
+    return filas.map((fila) => ({
       ...fila,
-      avisos: datos ? avisos.shift()! : [],
+      avisos: fila.datos ? avisos.shift()! : [],
     }));
   }
 
