@@ -29,5 +29,6 @@ import { TraductorGroq } from './traductor-groq';
       },
     },
   ],
+  exports: [PreguntasService],
 })
 export class ReportesModule {}

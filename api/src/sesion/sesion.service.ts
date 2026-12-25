@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { Model, Types } from 'mongoose';
+import { ClavesService } from '../asistente/claves.service';
 import { AvisosService } from '../avisos/avisos.service';
 import { GastosService } from '../gastos/gastos.service';
 import { Sesion } from './sesion.schema';
@@ -17,6 +18,7 @@ export class SesionService {
     @InjectModel(Sesion.name) private readonly sesiones: Model<Sesion>,
     private readonly gastos: GastosService,
     private readonly avisos: AvisosService,
+    private readonly claves: ClavesService,
   ) {}
 
   /**
@@ -51,6 +53,8 @@ export class SesionService {
     if (!sesion) return;
     await this.sesiones.deleteMany({ espacio: sesion.espacio });
     const espacio = sesion.espacio.toString();
+    // Primero la clave: así un asistente conectado no alcanza a crear nada mientras se borra
+    await this.claves.borrarEspacio(espacio);
     await Promise.all([this.gastos.borrarEspacio(espacio), this.avisos.borrarEspacio(espacio)]);
   }
 

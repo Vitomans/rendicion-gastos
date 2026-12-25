@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AsistenteModule } from './asistente/asistente.module';
 import { AvisosModule } from './avisos/avisos.module';
 import { Entorno, validarEntorno } from './config/entorno';
 import { GastosModule } from './gastos/gastos.module';
@@ -25,6 +26,7 @@ import { SesionModule } from './sesion/sesion.module';
     AvisosModule,
     PlanillasModule,
     ReportesModule,
+    AsistenteModule,
   ],
 })
 export class AppModule {}

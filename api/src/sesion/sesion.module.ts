@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AsistenteModule } from '../asistente/asistente.module';
 import { AvisosModule } from '../avisos/avisos.module';
 import { GastosModule } from '../gastos/gastos.module';
 import { RolesGuard } from './roles.guard';
@@ -14,6 +15,7 @@ import { SesionService } from './sesion.service';
     MongooseModule.forFeature([{ name: Sesion.name, schema: SesionSchema }]),
     GastosModule,
     AvisosModule,
+    AsistenteModule,
   ],
   controllers: [SesionController],
   providers: [

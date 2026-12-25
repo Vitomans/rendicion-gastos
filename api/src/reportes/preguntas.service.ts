@@ -77,6 +77,14 @@ export class PreguntasService {
     return this.calcular(usuario, consulta);
   }
 
+  /** Para un asistente conectado por MCP: la consulta ya viene hecha y no se usa la IA de Cuadra. */
+  async consultar(usuario: Usuario, consulta: Consulta): Promise<Respuesta> {
+    if (!fechasValidas(consulta)) {
+      return conProblema('Revisa las fechas: van como AAAA-MM-DD, y "desde" antes que "hasta".');
+    }
+    return this.calcular(usuario, consulta);
+  }
+
   private async calcular(usuario: Usuario, consulta: Consulta): Promise<Respuesta> {
     const { medida, categoria, estado, desde, hasta, montoMinimo, montoMaximo, agrupar } = consulta;
     const condiciones: QueryFilter<Gasto>[] = [estado ? { estado } : CUENTAN];
