@@ -7,41 +7,62 @@ import { diaEnChile } from '../gastos/fechas';
 import type { Usuario } from '../sesion/usuario';
 import { Cuota } from './cuota.schema';
 
-export const LECTURAS_POR_VISITANTE = 5;
+/** Las dos cosas que gastan IA. Usan modelos distintos, por eso cada una tiene su cuota. */
+export type Uso = 'lectura' | 'pregunta';
+
+export const USOS_POR_VISITANTE: Record<Uso, number> = { lectura: 5, pregunta: 10 };
+
+const SIN_CUPO: Record<Uso, { visitante: string; dia: string }> = {
+  lectura: {
+    visitante: `Ya usaste tus ${USOS_POR_VISITANTE.lectura} lecturas con IA. Completa este a mano o prueba con una boleta de ejemplo.`,
+    dia: 'La IA ya leyó todas las boletas de hoy. Completa los datos a mano o prueba con una boleta de ejemplo.',
+  },
+  pregunta: {
+    visitante: `Ya usaste tus ${USOS_POR_VISITANTE.pregunta} preguntas con IA. Las sugeridas siguen funcionando.`,
+    dia: 'La IA ya respondió todas las preguntas de hoy. Las sugeridas siguen funcionando.',
+  },
+};
+
 const DOS_DIAS = 48 * 60 * 60 * 1000;
 
 /** La IA gratis tiene un límite diario: aquí se reparte entre todos los visitantes. */
 @Injectable()
 export class CuotasService {
-  private readonly porDia: number;
+  private readonly porDia: Record<Uso, number>;
 
   constructor(
     @InjectModel(Cuota.name) private readonly cuotas: Model<Cuota>,
     config: ConfigService<Entorno, true>,
   ) {
-    this.porDia = config.get('LECTURAS_POR_DIA', { infer: true });
+    this.porDia = {
+      lectura: config.get('LECTURAS_POR_DIA', { infer: true }),
+      pregunta: config.get('PREGUNTAS_POR_DIA', { infer: true }),
+    };
   }
 
-  /** Aparta una lectura. Devuelve por qué no se pudo, o null si quedó apartada. */
-  async apartar(usuario: Usuario): Promise<string | null> {
-    const { delVisitante, delDia } = this.contadores(usuario);
-    if (!(await this.sumar(delVisitante, LECTURAS_POR_VISITANTE, usuario.venceEn))) {
-      return `Ya usaste tus ${LECTURAS_POR_VISITANTE} lecturas con IA. Completa este a mano o prueba con una boleta de ejemplo.`;
+  /** Aparta un uso de la IA. Devuelve por qué no se pudo, o null si quedó apartada. */
+  async apartar(usuario: Usuario, uso: Uso): Promise<string | null> {
+    const { delVisitante, delDia } = this.contadores(usuario, uso);
+    if (!(await this.sumar(delVisitante, USOS_POR_VISITANTE[uso], usuario.venceEn))) {
+      return SIN_CUPO[uso].visitante;
     }
-    if (!(await this.sumar(delDia, this.porDia, new Date(Date.now() + DOS_DIAS)))) {
+    if (!(await this.sumar(delDia, this.porDia[uso], new Date(Date.now() + DOS_DIAS)))) {
       await this.restar(delVisitante);
-      return 'La IA ya leyó todas las boletas de hoy. Completa los datos a mano o prueba con una boleta de ejemplo.';
+      return SIN_CUPO[uso].dia;
     }
     return null;
   }
 
-  /** Devuelve una lectura que no se llegó a hacer. */
-  async devolver(usuario: Usuario): Promise<void> {
-    await Promise.all(Object.values(this.contadores(usuario)).map((id) => this.restar(id)));
+  /** Devuelve un uso que no se llegó a hacer. */
+  async devolver(usuario: Usuario, uso: Uso): Promise<void> {
+    await Promise.all(Object.values(this.contadores(usuario, uso)).map((id) => this.restar(id)));
   }
 
-  private contadores({ espacio }: Usuario) {
-    return { delVisitante: `visitante:${espacio}`, delDia: `dia:${diaEnChile(new Date())}` };
+  private contadores({ espacio }: Usuario, uso: Uso) {
+    return {
+      delVisitante: `visitante:${uso}:${espacio}`,
+      delDia: `dia:${uso}:${diaEnChile(new Date())}`,
+    };
   }
 
   /**

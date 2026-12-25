@@ -9,6 +9,7 @@ import { GastosService } from './gastos.service';
   imports: [BoletasModule, MongooseModule.forFeature([{ name: Gasto.name, schema: GastoSchema }])],
   controllers: [GastosController],
   providers: [GastosService],
-  exports: [GastosService],
+  // MongooseModule sale también: los reportes suman directo en la colección
+  exports: [GastosService, MongooseModule],
 })
 export class GastosModule {}

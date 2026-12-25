@@ -7,15 +7,17 @@ const esquema = z
     MONGODB_URI: z
       .string({ error: 'falta la conexión a MongoDB' })
       .regex(/^mongodb(\+srv)?:\/\//, 'debe empezar con mongodb:// o mongodb+srv://'),
-    /** "groq" lee con IA de verdad. "mentira" responde siempre lo mismo, sin gastar cuota. */
-    LECTOR: z.enum(['groq', 'mentira'], { error: 'elige groq o mentira' }),
+    /** "groq" usa IA de verdad. "mentira" responde siempre lo mismo, sin gastar cuota. */
+    IA: z.enum(['groq', 'mentira'], { error: 'elige groq o mentira' }),
     GROQ_API_KEY: z.string().optional(),
     /** Cuántas boletas lee la IA al día, entre todos los visitantes */
     LECTURAS_POR_DIA: z.coerce.number().int().min(0).default(60),
+    /** Cuántas preguntas entiende la IA al día, entre todos los visitantes */
+    PREGUNTAS_POR_DIA: z.coerce.number().int().min(0).default(60),
   })
-  .refine(({ LECTOR, GROQ_API_KEY }) => LECTOR !== 'groq' || GROQ_API_KEY, {
+  .refine(({ IA, GROQ_API_KEY }) => IA !== 'groq' || GROQ_API_KEY, {
     path: ['GROQ_API_KEY'],
-    error: 'falta la clave de Groq (o usa LECTOR=mentira)',
+    error: 'falta la clave de Groq (o usa IA=mentira)',
   });
 
 export type Entorno = z.infer<typeof esquema>;

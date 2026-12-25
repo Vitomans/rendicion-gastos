@@ -4,6 +4,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { Entorno, validarEntorno } from './config/entorno';
 import { GastosModule } from './gastos/gastos.module';
 import { PlanillasModule } from './planillas/planillas.module';
+import { ReportesModule } from './reportes/reportes.module';
 import { SaludModule } from './salud/salud.module';
 import { SesionModule } from './sesion/sesion.module';
 
@@ -21,6 +22,7 @@ import { SesionModule } from './sesion/sesion.module';
     SesionModule,
     GastosModule,
     PlanillasModule,
+    ReportesModule,
   ],
 })
 export class AppModule {}

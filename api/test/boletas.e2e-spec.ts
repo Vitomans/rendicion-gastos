@@ -5,8 +5,9 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { PESO_MAXIMO } from '../src/boletas/boletas.controller';
 import { FOTOS_POR_ESPACIO } from '../src/boletas/boletas.service';
-import { LECTURAS_POR_VISITANTE } from '../src/ia/cuotas.service';
-import { LectorOcupado } from '../src/boletas/lector';
+import { Lector } from '../src/boletas/lector';
+import { USOS_POR_VISITANTE } from '../src/ia/cuotas.service';
+import { IAOcupada } from '../src/ia/ia-ocupada';
 import { levantarApi } from './levantar-api';
 
 const JPG = Buffer.concat([Buffer.from('ffd8ffe0', 'hex'), Buffer.from('una foto')]);
@@ -19,7 +20,7 @@ describe('Boletas', () => {
   const leer = jest.fn<Promise<unknown>, []>();
 
   beforeAll(async () => {
-    app = await levantarApi({ leer });
+    app = await levantarApi([Lector, { leer }]);
     conexion = app.get<Connection>(getConnectionToken());
   });
   beforeEach(async () => {
@@ -85,7 +86,7 @@ describe('Boletas', () => {
   });
 
   it('si la IA está ocupada, esa lectura no se descuenta', async () => {
-    leer.mockRejectedValueOnce(new LectorOcupado());
+    leer.mockRejectedValueOnce(new IAOcupada());
     const { body } = await subir(await visitante()).expect(201);
     expect(body.problema).toContain('ocupada');
     expect(await usadas(/^visitante/)).toBe(0);
@@ -101,11 +102,11 @@ describe('Boletas', () => {
   it('cada visitante tiene un tope, aunque mande todas las fotos a la vez', async () => {
     const persona = await visitante();
     const respuestas = await Promise.all(
-      Array.from({ length: LECTURAS_POR_VISITANTE + 2 }, () => subir(persona)),
+      Array.from({ length: USOS_POR_VISITANTE.lectura + 2 }, () => subir(persona)),
     );
     const leidas = respuestas.filter((r) => r.body.problema === null);
-    expect(leidas).toHaveLength(LECTURAS_POR_VISITANTE);
-    expect(leer).toHaveBeenCalledTimes(LECTURAS_POR_VISITANTE);
+    expect(leidas).toHaveLength(USOS_POR_VISITANTE.lectura);
+    expect(leer).toHaveBeenCalledTimes(USOS_POR_VISITANTE.lectura);
     // Los ejemplos siguen funcionando
     expect((await subirEjemplo(persona)).body.problema).toBeNull();
   });

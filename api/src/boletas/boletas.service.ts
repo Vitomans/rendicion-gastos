@@ -10,11 +10,12 @@ import { Model, Types } from 'mongoose';
 import { diaEnChile } from '../gastos/fechas';
 import type { Usuario } from '../sesion/usuario';
 import { CuotasService } from '../ia/cuotas.service';
+import { IAOcupada } from '../ia/ia-ocupada';
 import { type Ejemplo, lecturaDeEjemplo } from './ejemplos';
 import { Foto } from './foto.schema';
 import { tipoDeImagen } from './imagen';
 import { interpretar, type Lectura } from './interpretar';
-import { type Imagen, Lector, LectorOcupado } from './lector';
+import { type Imagen, Lector } from './lector';
 
 /** Tope por visitante, para que nadie llene la base de datos gratis. */
 export const FOTOS_POR_ESPACIO = 20;
@@ -102,14 +103,14 @@ export class BoletasService {
     imagen: Imagen,
     hoy: string,
   ): Promise<Lectura | string | null> {
-    const sinCupo = await this.cuotas.apartar(usuario);
+    const sinCupo = await this.cuotas.apartar(usuario, 'lectura');
     if (sinCupo) return sinCupo;
     try {
       return interpretar(await this.lector.leer(imagen), hoy);
     } catch (error) {
       this.registro.warn(`No se pudo leer una boleta: ${String(error)}`);
-      if (error instanceof LectorOcupado) {
-        await this.cuotas.devolver(usuario);
+      if (error instanceof IAOcupada) {
+        await this.cuotas.devolver(usuario, 'lectura');
         return 'La IA está ocupada. Prueba de nuevo en un minuto o completa los datos a mano.';
       }
       return 'La IA no pudo leer la foto. Completa los datos a mano.';

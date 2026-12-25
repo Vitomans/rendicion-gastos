@@ -37,8 +37,9 @@ export default defineConfig({
       env: {
         PORT: PUERTO_API,
         MONGODB_URI: 'mongodb://localhost:27017/gastos_e2e',
-        LECTOR: 'mentira',
+        IA: 'mentira',
         LECTURAS_POR_DIA: '1000',
+        PREGUNTAS_POR_DIA: '1000',
       },
     },
     {

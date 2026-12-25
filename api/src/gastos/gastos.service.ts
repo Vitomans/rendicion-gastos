@@ -5,7 +5,7 @@ import { BoletasService } from '../boletas/boletas.service';
 import type { Usuario } from '../sesion/usuario';
 import type { DatosGasto, Filtros, NuevoGasto } from './datos-gasto';
 import { EJEMPLOS, historialDe } from './ejemplos';
-import { diaEnChile, restarDias } from './fechas';
+import { diaEnChile, finDeMes, restarDias } from './fechas';
 import { Gasto, type Movimiento } from './gasto.schema';
 import { type Aviso, buscarRepetido, type GastoARevisar, revisar } from './reglas';
 
@@ -29,9 +29,9 @@ export function visiblesPara({ espacio, rol, id }: Usuario): QueryFilter<Gasto> 
     : { ...delEspacio, estado: { $ne: 'borrador' } };
 }
 
-/** Las fechas son textos "2026-12-24": se pueden comparar en orden alfabético. */
+/** Las fechas son textos "2026-12-24": en orden alfabético también quedan en orden de fecha. */
 export const delMes = (mes: string): QueryFilter<Gasto> => ({
-  fecha: { $gte: `${mes}-01`, $lte: `${mes}-31` },
+  fecha: { $gte: `${mes}-01`, $lte: finDeMes(mes) },
 });
 
 /** Las mismas reglas de los filtros de abajo, para que la página sepa qué botones mostrar. */

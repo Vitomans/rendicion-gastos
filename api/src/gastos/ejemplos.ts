@@ -120,6 +120,23 @@ export const EJEMPLOS: Ejemplo[] = [
     hace: 1,
     datos: boleta('Parrilla El Quincho', 'alimentacion', 68_900, '4471'),
   },
+  // De los meses anteriores, para que los reportes tengan qué comparar
+  ...(
+    [
+      [CAMILA, 38, boleta('Radiotaxi Los Aromos', 'transporte', 12_400, '7012')],
+      [CAMILA, 67, factura('Hostal Puerto Claro', 'alojamiento', 58_000, '801', '88888888-8')],
+      [CAMILA, 96, boleta('Buses del Valle', 'transporte', 18_600, '102377')],
+      [CAMILA, 129, factura('Librería Hoja Nueva', 'materiales', 34_000, '255', '44444444-4')],
+      [DIEGO, 42, boleta('Servicentro Ruta Sur', 'combustible', 48_000, '51804')],
+      [DIEGO, 71, factura('Pinturas Arcoíris', 'materiales', 78_000, '2107', '66666666-6')],
+      [DIEGO, 103, boleta('Servicentro Ruta Sur', 'combustible', 41_500, '47390')],
+      [DIEGO, 135, boleta('Estacionamiento Plaza Norte', 'transporte', 7_200, '1986')],
+      [VALENTINA, 46, boleta('Café La Esquina', 'alimentacion', 21_700, '18846')],
+      [VALENTINA, 78, factura('Imprenta Papel Vivo', 'otros', 36_500, '571', '55555555-5')],
+      [VALENTINA, 110, boleta('Buses del Valle', 'transporte', 16_900, '97215')],
+      [VALENTINA, 142, factura('Hotel Bahía Azul', 'alojamiento', 71_000, '409', '33333333-3')],
+    ] as const
+  ).map(([autor, hace, datos]): Ejemplo => ({ autor, estado: 'aprobado', hace, datos })),
 ];
 
 /** Los pasos que llevaron un ejemplo a su estado: se creó y envió ese día, y se revisó al siguiente. */

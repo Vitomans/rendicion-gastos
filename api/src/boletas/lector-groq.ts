@@ -3,7 +3,8 @@ import { JsonOutputParser } from '@langchain/core/output_parsers';
 import { ChatGroq } from '@langchain/groq';
 import { z } from 'zod';
 import { CATEGORIAS } from '../gastos/gasto.schema';
-import { type Imagen, Lector, LectorOcupado } from './lector';
+import { comoErrorDeIA } from '../ia/ia-ocupada';
+import { type Imagen, Lector } from './lector';
 
 const MODELO = 'qwen/qwen3.8-27b';
 
@@ -66,10 +67,7 @@ export class LectorGroq extends Lector {
         new HumanMessage({ content: [{ type: 'image_url', image_url: { url } }] }),
       ]);
     } catch (error) {
-      if (error instanceof Error && 'status' in error && error.status === 429) {
-        throw new LectorOcupado(error.message);
-      }
-      throw error;
+      throw comoErrorDeIA(error);
     }
   }
 }

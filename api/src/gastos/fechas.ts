@@ -20,3 +20,12 @@ export function diasEntre(desde: string, hasta: string): number {
 export function restarDias(fecha: string, dias: number): string {
   return new Date(Date.parse(fecha) - dias * DIA).toISOString().slice(0, 10);
 }
+
+/** Resta meses a un mes "2026-12". */
+export function restarMeses(mes: string, cuantos: number): string {
+  const [ano, numero] = mes.split('-').map(Number);
+  return new Date(Date.UTC(ano, numero - 1 - cuantos, 1)).toISOString().slice(0, 7);
+}
+
+/** El último día de un mes: "2026-02" termina el "2026-02-28". */
+export const finDeMes = (mes: string) => restarDias(`${restarMeses(mes, -1)}-01`, 1);

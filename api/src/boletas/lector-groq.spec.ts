@@ -1,4 +1,4 @@
-import { LectorOcupado } from './lector';
+import { IAOcupada } from '../ia/ia-ocupada';
 import { LectorGroq } from './lector-groq';
 
 const IMAGEN = { datos: Buffer.from('foto'), tipo: 'image/jpeg' as const };
@@ -27,13 +27,13 @@ describe('LectorGroq', () => {
 
   it('al llegar al límite lo dice, y no reintenta', async () => {
     const { lector, pedidos } = groq(429, { error: { message: 'Rate limit reached' } });
-    await expect(lector.leer(IMAGEN)).rejects.toThrow(LectorOcupado);
+    await expect(lector.leer(IMAGEN)).rejects.toThrow(IAOcupada);
     expect(pedidos).toHaveLength(1);
   });
 
   it('otros errores pasan tal cual, también sin reintentar', async () => {
     const { lector, pedidos } = groq(500, { error: { message: 'roto' } });
-    await expect(lector.leer(IMAGEN)).rejects.not.toThrow(LectorOcupado);
+    await expect(lector.leer(IMAGEN)).rejects.not.toThrow(IAOcupada);
     expect(pedidos).toHaveLength(1);
   });
 
