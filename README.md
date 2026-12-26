@@ -60,12 +60,14 @@ Se midió con la IA de verdad, con 12 fotos y 16 preguntas inventadas y elegidas
 
 | | Resultado |
 |---|---|
-| Datos bien leídos | **79 de 88** |
-| Datos malos o vacíos que la página avisa | 8 |
+| Datos bien leídos | **86 de 88** |
+| Datos malos que la página avisa | 1 |
 | Datos malos sin aviso | 1 |
-| Preguntas bien entendidas | **14 de 16** |
+| Preguntas bien entendidas | **15 de 16** |
 
-Los 8 datos vacíos eran de una sola foto: la IA devolvió copiadas las instrucciones en vez de leer. Se corrigieron y, al repetir esa foto, leyó bien 7 de 8. El que falló fue un dígito del RUT, y la página lo avisó porque el dígito verificador no calzaba. Las 2 preguntas también se corrigieron. La tabla muestra la primera medición; no se ha repetido completa, para no gastar la cuota gratis.
+El dato que se avisa es un dígito del RUT, que no calza con el verificador. El que pasa sin aviso es un nombre: leyó "Impresa" en vez de "Imprenta". La pregunta que falló quedó sin responder, no con un número malo.
+
+La primera medición dio 79 y 14, y sirvió para corregir las instrucciones: con una foto borrosa, la IA las devolvía copiadas en vez de leer. La IA no responde siempre igual, así que estos números cambian un poco cada vez.
 
 El detalle está en [`api/evals/resultados`](api/evals/resultados/README.md). `npm run evals -- --groq`, en `api/`, lo mide de nuevo.
 
