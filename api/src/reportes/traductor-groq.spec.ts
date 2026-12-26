@@ -63,6 +63,11 @@ describe('TraductorGroq', () => {
     expect(await traductor.traducir('x', '2026-12-25')).toEqual({ ...TODO, medida: 'mayor' });
   });
 
+  it('no compara una categoría consigo misma', async () => {
+    const { traductor } = groq(200, respuesta({ consulta: { ...CONSULTA, agrupar: 'categoria' } }));
+    expect(await traductor.traducir('x', '2026-12-25')).toEqual(CONSULTA);
+  });
+
   it.each([
     ['una medida', { ...CONSULTA, medida: 'borrar' }],
     ['una condición', { ...CONSULTA, dia: 'lunes' }],

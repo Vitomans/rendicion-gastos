@@ -17,7 +17,10 @@ export type Grupo = (typeof GRUPOS)[number];
 export const esquemaConsulta = z.strictObject({
   medida: z
     .enum(MEDIDAS)
-    .describe('total: cuánto se gastó. cantidad: cuántos gastos. mayor: el gasto más caro'),
+    .describe(
+      'total: cuánto se gastó. cantidad: cuántos gastos. mayor: solo para encontrar un gasto, el más caro. ' +
+        '"Quién gastó más" o "en qué se gasta más" es total con agrupar',
+    ),
   categoria: z.enum(CATEGORIAS).nullable().default(null),
   estado: z
     .enum(ESTADOS)

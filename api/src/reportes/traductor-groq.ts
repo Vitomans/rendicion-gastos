@@ -70,8 +70,13 @@ export class TraductorGroq extends Traductor {
       ]);
       // Responder sin esa condición sería dar un número equivocado
       if (noCabe) return null;
+      if (!consulta) return null;
       // Los campos omitidos quedan en null
-      return consulta && esquemaConsulta.parse(consulta);
+      const completa = esquemaConsulta.parse(consulta);
+      // "¿Cuánto en hoteles?" ya mira una sola categoría: compararla consigo misma no dice nada
+      const { agrupar } = completa;
+      const sobra = (agrupar === 'categoria' || agrupar === 'estado') && completa[agrupar] !== null;
+      return sobra ? { ...completa, agrupar: null } : completa;
     } catch (error) {
       throw comoErrorDeIA(error);
     }

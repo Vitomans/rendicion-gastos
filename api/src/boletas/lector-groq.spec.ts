@@ -22,6 +22,8 @@ describe('LectorGroq', () => {
     expect(await lector.leer(IMAGEN)).toEqual({ total: 40_500 });
     expect(pedidos[0]).toContain('data:image/jpeg;base64,Zm90bw==');
     expect(pedidos[0]).toContain('NO es el efectivo entregado');
+    // Un JSON Schema en las instrucciones hacía que el modelo lo copiara en vez de leer
+    expect(pedidos[0]).not.toContain('$schema');
     expect(JSON.parse(pedidos[0]).response_format).toEqual({ type: 'json_object' });
   });
 
