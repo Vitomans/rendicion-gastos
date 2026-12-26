@@ -50,7 +50,12 @@ describe('Boletas con fila', () => {
   const ver = async (quien: Visitante, foto: string) =>
     (await quien.get(`/api/boletas/${foto}`).expect(200)).body as Record<string, unknown>;
   const usadas = async () =>
-    (await conexion.model('Cuota').find().lean<{ usadas: number }[]>()).map((c) => c.usadas);
+    (
+      await conexion
+        .model('Cuota')
+        .find({ _id: /:lectura:/ })
+        .lean<{ usadas: number }[]>()
+    ).map((c) => c.usadas);
 
   it('la foto espera en la fila, y cuando le toca aparece lo que se leyó', async () => {
     const persona = await visitante();

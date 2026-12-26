@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
-/** Cuántas veces se ha usado la IA: hay un contador por día y uno por visitante. */
+/** Los contadores: usos de la IA por día y por visitante, y entradas por conexión. */
 @Schema({ collection: 'cuotas', versionKey: false })
 export class Cuota {
   @Prop({ type: String })

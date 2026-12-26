@@ -59,7 +59,7 @@ describe('Boletas', () => {
     const { body } = await subirEjemplo(await visitante()).expect(201);
     expect(body.datos.proveedor).toMatch(/roble/i);
     expect(leer).not.toHaveBeenCalled();
-    expect(await conexion.model('Cuota').countDocuments()).toBe(0);
+    expect(await conexion.model('Cuota').countDocuments({ _id: /:lectura:/ })).toBe(0);
   });
 
   it('solo sube el trabajador, y solo fotos', async () => {

@@ -28,6 +28,10 @@ const esquema = z
     LECTURAS_POR_DIA: z.coerce.number().int().min(0).default(60),
     /** Cuántas preguntas entiende la IA al día, entre todos los visitantes */
     PREGUNTAS_POR_DIA: z.coerce.number().int().min(0).default(60),
+    /** Cuántas veces puede empezar de cero un visitante en 24 horas */
+    ENTRADAS_POR_VISITANTE: z.coerce.number().int().min(1).default(5),
+    /** Vercel la pone sola en lo que publica */
+    VERCEL: z.string().optional(),
   })
   .refine(({ IA, GROQ_API_KEY }) => IA !== 'groq' || GROQ_API_KEY, {
     path: ['GROQ_API_KEY'],

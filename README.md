@@ -152,6 +152,7 @@ cd api && npm run aws:probar  # S3, la fila y la Lambda, en un AWS de mentira
 - **La IA traduce la pregunta y MongoDB saca la cuenta.** Convierte "¿cuánto gastamos en taxi este mes?" en una consulta con forma fija. La suma y la frase las hace el código, así que no puede inventar un número. El filtro de lo que cada persona puede ver también lo pone la API.
 - **Si no se puede responder entera, no se responde.** La IA debe declarar qué parte de la pregunta no cabe en la consulta ("los fines de semana"). Ignorarla daría un número que parece correcto y no lo es.
 - **La cuota gratis se reparte.** Hay un tope por visitante y otro por día. Revisar el tope y sumar es un solo paso en MongoDB, así dos pedidos a la vez no se lo saltan. Las boletas de ejemplo ya vienen leídas.
+- **Entrar también tiene un tope.** Cada entrada nueva trae sus propias lecturas y preguntas, así que sin él bastaría salir y volver a entrar. Se cuentan 5 en 24 horas por conexión, y cambiar de rol no suma.
 - **El asistente propone y la persona decide.** Por MCP se puede leer y crear borradores. Enviar, aprobar y borrar no existen como herramientas: aunque una boleta traiga texto que intente dar órdenes, no hay nada peligroso que ejecutar.
 
 ### Los datos y los permisos

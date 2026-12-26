@@ -40,6 +40,7 @@ export default defineConfig({
         IA: 'mentira',
         LECTURAS_POR_DIA: '1000',
         PREGUNTAS_POR_DIA: '1000',
+        ENTRADAS_POR_VISITANTE: '1000',
       },
     },
     {

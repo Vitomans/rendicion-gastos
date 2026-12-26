@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { Model, Types } from 'mongoose';
 import { ClavesService } from '../asistente/claves.service';
 import { AvisosService } from '../avisos/avisos.service';
 import { GastosService } from '../gastos/gastos.service';
+import { CuotasService } from '../ia/cuotas.service';
 import { Sesion } from './sesion.schema';
 import { PERSONAS, Rol, Usuario } from './usuario';
 
@@ -19,14 +20,22 @@ export class SesionService {
     private readonly gastos: GastosService,
     private readonly avisos: AvisosService,
     private readonly claves: ClavesService,
+    private readonly cuotas: CuotasService,
   ) {}
 
   /**
    * Abre una sesión. Si el visitante ya tenía una, conserva su espacio: así puede crear un gasto
-   * como trabajador y después mirarlo como jefe. Si no, le crea un espacio con gastos de ejemplo.
+   * como trabajador y después mirarlo como jefe. Si no, le crea un espacio con gastos de ejemplo,
+   * y eso sí tiene un tope por conexión.
    */
-  async entrar(rol: Rol, claveAnterior?: string) {
+  async entrar(rol: Rol, ip: string, claveAnterior?: string) {
     const anterior = await this.buscar(claveAnterior);
+    if (!anterior && !(await this.cuotas.contarEntrada(ip))) {
+      throw new HttpException(
+        'Desde tu conexión ya se entró muchas veces hoy. Vuelve a probar mañana.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     const espacio = anterior?.espacio ?? new Types.ObjectId();
     const venceEn = anterior?.venceEn ?? new Date(Date.now() + DURACION);
     if (!anterior) {

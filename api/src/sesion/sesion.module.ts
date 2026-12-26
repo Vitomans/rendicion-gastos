@@ -4,6 +4,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { AsistenteModule } from '../asistente/asistente.module';
 import { AvisosModule } from '../avisos/avisos.module';
 import { GastosModule } from '../gastos/gastos.module';
+import { IAModule } from '../ia/ia.module';
 import { RolesGuard } from './roles.guard';
 import { SesionController } from './sesion.controller';
 import { SesionGuard } from './sesion.guard';
@@ -16,6 +17,7 @@ import { SesionService } from './sesion.service';
     GastosModule,
     AvisosModule,
     AsistenteModule,
+    IAModule,
   ],
   controllers: [SesionController],
   providers: [

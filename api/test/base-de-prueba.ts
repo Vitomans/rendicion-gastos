@@ -8,3 +8,5 @@ process.env.FILA = 'local';
 process.env.CLAVE_N8N = 'clave-de-los-tests-de-32-letras-o-mas';
 process.env.LECTURAS_POR_DIA = '8';
 process.env.PREGUNTAS_POR_DIA = '8';
+// Todos los tests entran desde la misma conexión
+process.env.ENTRADAS_POR_VISITANTE = '1000';

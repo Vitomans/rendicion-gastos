@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { Entorno } from '../config/entorno';
 import { COOKIE, leerClave, opcionesDeLaCookie } from './cookie';
 import { Publica } from './decoradores';
+import { ipDelVisitante } from './ip';
 import { SesionService } from './sesion.service';
 import { type Rol, ROLES, type Usuario } from './usuario';
 
@@ -19,6 +20,7 @@ const aRespuesta = (usuario: Usuario | null) => ({
 @Controller('sesion')
 export class SesionController {
   private readonly cookie: CookieOptions;
+  private readonly enVercel: boolean;
 
   constructor(
     private readonly sesion: SesionService,
@@ -26,6 +28,7 @@ export class SesionController {
   ) {
     const enProduccion = config.get('NODE_ENV', { infer: true }) === 'production';
     this.cookie = opcionesDeLaCookie(enProduccion);
+    this.enVercel = Boolean(config.get('VERCEL', { infer: true }));
   }
 
   /** Quién está dentro. Sin sesión responde usuario null y no un error: entrar es opcional. */
@@ -40,7 +43,11 @@ export class SesionController {
     @Req() pedido: Request,
     @Res({ passthrough: true }) respuesta: Response,
   ) {
-    const { clave, usuario } = await this.sesion.entrar(rol, leerClave(pedido));
+    const { clave, usuario } = await this.sesion.entrar(
+      rol,
+      ipDelVisitante(pedido, this.enVercel),
+      leerClave(pedido),
+    );
     respuesta.cookie(COOKIE, clave, { ...this.cookie, expires: usuario.venceEn });
     return aRespuesta(usuario);
   }

@@ -23,12 +23,13 @@ const SIN_CUPO: Record<Uso, { visitante: string; dia: string }> = {
   },
 };
 
-const DOS_DIAS = 48 * 60 * 60 * 1000;
+const UN_DIA = 24 * 60 * 60 * 1000;
 
 /** La IA gratis tiene un límite diario: aquí se reparte entre todos los visitantes. */
 @Injectable()
 export class CuotasService {
   private readonly porDia: Record<Uso, number>;
+  private readonly entradas: number;
 
   constructor(
     @InjectModel(Cuota.name) private readonly cuotas: Model<Cuota>,
@@ -38,6 +39,15 @@ export class CuotasService {
       lectura: config.get('LECTURAS_POR_DIA', { infer: true }),
       pregunta: config.get('PREGUNTAS_POR_DIA', { infer: true }),
     };
+    this.entradas = config.get('ENTRADAS_POR_VISITANTE', { infer: true });
+  }
+
+  /**
+   * Cuenta una entrada desde esta conexión. Devuelve false si ya usó todas las de estas 24 horas.
+   * Cada entrada trae sus propios usos de la IA: sin este tope, bastaría salir y volver a entrar.
+   */
+  contarEntrada(ip: string): Promise<boolean> {
+    return this.sumar(`entrada:${ip}`, this.entradas, new Date(Date.now() + UN_DIA));
   }
 
   /** Aparta un uso de la IA. Devuelve por qué no se pudo, o null si quedó apartada. */
@@ -46,7 +56,7 @@ export class CuotasService {
     if (!(await this.sumar(delVisitante, USOS_POR_VISITANTE[uso], usuario.venceEn))) {
       return SIN_CUPO[uso].visitante;
     }
-    if (!(await this.sumar(delDia, this.porDia[uso], new Date(Date.now() + DOS_DIAS)))) {
+    if (!(await this.sumar(delDia, this.porDia[uso], new Date(Date.now() + 2 * UN_DIA)))) {
       await this.restar(delVisitante);
       return SIN_CUPO[uso].dia;
     }
