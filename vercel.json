@@ -8,7 +8,11 @@
       "outputDirectory": "dist/web/browser",
       "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
     },
-    "api": { "root": "api", "framework": "nestjs" }
+    "api": {
+      "root": "api",
+      "framework": "nestjs",
+      "buildCommand": "npm run build:vercel"
+    }
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "api" } },

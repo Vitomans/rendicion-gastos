@@ -9,10 +9,11 @@
   "scripts": {
     "dev": "nest start --watch",
     "build": "nest build",
+    "build:vercel": "nest build && node preparar-vercel.mjs",
     "start": "node dist/main",
     "lint": "oxlint --type-aware src/ test/ evals/",
-    "format": "prettier --write \"src/**/*.ts\" \"{test,evals}/**/*.ts\" \"aws/*.mjs\"",
-    "format:check": "prettier --check \"src/**/*.ts\" \"{test,evals}/**/*.ts\" \"aws/*.mjs\"",
+    "format": "prettier --write \"src/**/*.ts\" \"{test,evals}/**/*.ts\" \"{.,aws}/*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"{test,evals}/**/*.ts\" \"{.,aws}/*.mjs\"",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "evals": "node --env-file-if-exists=.env -r ts-node/register evals/correr.ts",
