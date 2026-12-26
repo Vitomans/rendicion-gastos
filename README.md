@@ -1,8 +1,10 @@
 # Cuadra · Rendición de gastos con IA
 
+[![Estado del CI](https://github.com/Vitomans/rendicion-gastos/actions/workflows/ci.yml/badge.svg)](https://github.com/Vitomans/rendicion-gastos/actions/workflows/ci.yml)
+
 Un trabajador saca una foto de su boleta y la IA copia los datos. El sistema revisa que todo cuadre y el jefe aprueba o rechaza.
 
-<!-- Demo en vivo: agregar el link al publicar -->
+**[Ver la demo en vivo](https://cuadra-rendicion.vercel.app)** · Sin registro: se entra como trabajador o como jefe, y todo se borra a las 24 horas.
 
 ![Una boleta manchada se escanea, se completa la fecha que falta, se envía, el jefe la aprueba y después pregunta quién tiene más gastos por revisar](docs/demo.gif)
 
@@ -27,7 +29,8 @@ Es un proyecto de demostración, con datos inventados.
 - **API:** NestJS y Mongoose
 - **Base de datos:** MongoDB
 - **IA:** LangChain con dos modelos en Groq: Qwen 3.8 lee las fotos y gpt-oss-20b entiende las preguntas
-- **Nube:** AWS (S3, SQS y Lambda), creado con una plantilla de CloudFormation
+- **Publicación:** Vercel y MongoDB Atlas
+- **Nube, opcional:** AWS (S3, SQS y Lambda), con una plantilla de CloudFormation. Está probado en un simulador; la demo no lo usa
 - **Automatizaciones:** n8n, encendido una vez al día por GitHub Actions
 - **Conexión con otras IA:** un servidor MCP, con el SDK oficial
 - **Tests:** Jest y Supertest en la API, Vitest en la página y Playwright para el recorrido completo
@@ -73,7 +76,7 @@ El detalle está en [`api/evals/resultados`](api/evals/resultados/README.md). `n
 
 ## La fila en AWS
 
-La IA gratis lee 2 o 3 boletas por minuto. Con `FILA=aws`, las fotos esperan su turno en vez de fallar:
+La IA gratis lee 2 o 3 boletas por minuto. Con `FILA=aws`, las fotos esperan su turno en vez de fallar. La demo publicada usa `FILA=local`, para mantenerla gratis: esta parte se probó completa en un AWS simulado, no en una cuenta real.
 
 ```mermaid
 flowchart LR
@@ -118,6 +121,14 @@ docker compose --env-file api/.env run --rm n8n ejecutar
 ```
 
 El contenedor no guarda lo que cambies en el editor: descarga el flujo y reemplaza su archivo en `n8n/flujos`.
+
+## Cómo está publicada
+
+- **La página y la API**, juntas en un solo proyecto de Vercel (`vercel.json`). Comparten dirección, así que no hace falta CORS y la cookie de la sesión es propia del sitio.
+- **La base de datos**, en MongoDB Atlas, en la misma zona que la API.
+- **n8n**, en GitHub Actions: se enciende cada mañana, corre los dos flujos y se apaga.
+
+Todo usa planes gratis. Cada push a `main` publica la versión nueva.
 
 ## Conectar un asistente de IA
 
@@ -177,6 +188,11 @@ cd api && npm run aws:probar  # S3, la fila y la Lambda, en un AWS de mentira
 - **n8n decide cuándo y qué decir; la API pone los datos.** El mensaje y los días de espera se cambian sin tocar código. GitHub Actions lo enciende cada mañana, corre los flujos y lo apaga.
 - **Correr dos veces no repite avisos.** Un índice único permite un recordatorio por día y un resumen por semana para cada persona.
 
+### La publicación
+
+- **La API se junta en un solo archivo para Vercel.** NestJS 12 usa el formato nuevo de módulos (ESM) y la API el anterior (CommonJS). Node los mezcla sin problema, pero Vercel no lo permite. `npm run build:vercel` usa esbuild, igual que la Lambda.
+- **La IP del visitante solo se cree en Vercel**, que la anota y no deja cambiarla. En otro lugar cualquiera podría inventarla y saltarse el límite de entradas.
+
 ### La página
 
 - **El amarillo significa "mira esto".** Es el destacador: marca lo pendiente, los avisos y lo que la IA no pudo leer. Los estados se ven como timbres de tinta y también van escritos, para no depender del color.
@@ -186,9 +202,11 @@ cd api && npm run aws:probar  # S3, la fila y la Lambda, en un AWS de mentira
 ## Limitaciones conocidas
 
 - La IA gratis lee 2 o 3 boletas por minuto, y hay un tope diario entre todos los visitantes.
+- Sin la fila de AWS, si llegan más boletas de las que la IA alcanza a leer, la foto se guarda y los datos se escriben a mano.
+- Una foto que no es una boleta se avisa, pero igual queda guardada hasta 24 horas. Solo la ve quien la subió.
 - Solo lee fotos, no archivos PDF.
-- Las boletas de las pruebas son inventadas: falta medir con boletas reales de papel.
-- Una foto en S3 puede durar hasta dos días, porque el mínimo es un día contado desde la medianoche. A las 24 horas ya nadie la puede ver.
+- La medición usa boletas inventadas: falta repetirla con boletas reales de papel.
+- Con AWS, una foto en S3 puede durar hasta dos días, porque el mínimo es un día contado desde la medianoche. A las 24 horas ya nadie la puede ver.
 - El servidor MCP usa una clave. Los programas que solo aceptan OAuth no se pueden conectar.
 
 ## Licencia
