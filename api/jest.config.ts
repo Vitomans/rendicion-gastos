@@ -13,6 +13,8 @@ const paths = tsconfig?.compilerOptions?.paths ?? {};
 const config: Config = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: '.',
+  // Los mismos valores de los otros tests: así no dependen del .env de cada computador
+  setupFiles: ['<rootDir>/test/base-de-prueba.ts'],
   testRegex: '.*\\.spec\\.ts$',
   transform: {
     '^.+\\.(t|j)s$': 'ts-jest',
