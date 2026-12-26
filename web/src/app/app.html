@@ -1,26 +1,30 @@
 @if (usuario(); as u) {
   <header>
-    <a class="marca" routerLink="/gastos">Cuadra</a>
-    <nav aria-label="Secciones">
-      <a routerLink="/gastos" routerLinkActive="actual" ariaCurrentWhenActive="page">Gastos</a>
-      <a routerLink="/reportes" routerLinkActive="actual" ariaCurrentWhenActive="page">Reportes</a>
-      <a routerLink="/avisos" routerLinkActive="actual" ariaCurrentWhenActive="page">
-        Avisos
-        @if (sinLeer()) {
-          <span class="sin-leer">{{ sinLeer() }}<span class="solo-lectura"> sin leer</span></span>
-        }
-      </a>
-    </nav>
-    <p>
-      {{ u.nombre }} <span>{{ u.rol }}</span>
-    </p>
-    <div class="botones">
-      <button type="button" class="boton secundario" [disabled]="ocupado()" (click)="cambiarRol()">
-        Ver como {{ otroRol() }}
-      </button>
-      <button type="button" class="boton secundario" [disabled]="ocupado()" (click)="salir()">
-        Salir y borrar
-      </button>
+    <div class="fila">
+      <a class="marca" routerLink="/gastos"><app-marca /></a>
+      <nav aria-label="Secciones">
+        <a routerLink="/gastos" routerLinkActive="actual" ariaCurrentWhenActive="page">
+          <app-icono nombre="gastos" />Gastos
+        </a>
+        <a routerLink="/reportes" routerLinkActive="actual" ariaCurrentWhenActive="page">
+          <app-icono nombre="reportes" />Reportes
+        </a>
+        <a routerLink="/avisos" routerLinkActive="actual" ariaCurrentWhenActive="page">
+          <app-icono nombre="avisos" />Avisos
+          @if (sinLeer()) {
+            <span class="sin-leer">{{ sinLeer() }}<span class="solo-lectura"> sin leer</span></span>
+          }
+        </a>
+      </nav>
+      <p>
+        {{ u.nombre }} <span>{{ u.rol }}</span>
+      </p>
+      <div class="botones">
+        <button type="button" [disabled]="ocupado()" (click)="cambiarRol()">
+          Ver como {{ otroRol() }}
+        </button>
+        <button type="button" [disabled]="ocupado()" (click)="salir()">Salir y borrar</button>
+      </div>
     </div>
   </header>
   <p class="falla" role="alert">{{ error() }}</p>
@@ -29,6 +33,7 @@
   </main>
   <footer>
     <a routerLink="/conectar">Conectar tu asistente de IA</a>
+    <span>Demo con datos inventados</span>
   </footer>
 } @else {
   <router-outlet />

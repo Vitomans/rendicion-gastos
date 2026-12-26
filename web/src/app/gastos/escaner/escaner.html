@@ -20,47 +20,53 @@
     </div>
   </div>
 } @else {
-  <section
-    class="zona"
-    [class.encima]="encima()"
-    (dragover)="$event.preventDefault(); encima.set(true)"
-    (dragleave)="encima.set(false)"
-    (drop)="soltar($event)"
-  >
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <path
-        d="M6 15V8a2 2 0 0 1 2-2h7M33 6h7a2 2 0 0 1 2 2v7M42 33v7a2 2 0 0 1-2 2h-7M15 42H8a2 2 0 0 1-2-2v-7"
-      />
-      <path d="M15 12h18v24l-3-2-3 2-3-2-3 2-3-2-3 2zM20 19h8M20 25h8" />
-    </svg>
-    <h2>Sube una foto de tu boleta</h2>
-    <p>La IA copia los datos y tú los revisas.</p>
-    <div class="opciones">
-      <label class="boton con-archivo camara">
-        Sacar una foto
-        <input type="file" accept="image/*" capture="environment" (change)="elegir($event)" />
-      </label>
-      <label class="boton con-archivo archivo">
-        Elegir una foto
-        <input type="file" accept="image/*" (change)="elegir($event)" />
-      </label>
-      <button type="button" class="boton secundario" (click)="aMano.emit()">Escribir a mano</button>
-    </div>
-    <p class="falla" role="alert">{{ error() }}</p>
-  </section>
-
-  <h2 id="ejemplos">¿No tienes una a mano? Prueba con estas</h2>
-  <ul aria-labelledby="ejemplos">
-    @for (ejemplo of ejemplos; track ejemplo.id) {
-      <li>
-        <button type="button" (click)="leerEjemplo(ejemplo)">
-          <img [src]="ejemplo.imagen" alt="" width="900" height="1100" />
-          <strong>{{ ejemplo.nombre }}</strong>
-          <span>{{ ejemplo.detalle }}</span>
+  <div class="partes">
+    <section
+      class="zona"
+      [class.encima]="encima()"
+      (dragover)="$event.preventDefault(); encima.set(true)"
+      (dragleave)="encima.set(false)"
+      (drop)="soltar($event)"
+    >
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path
+          d="M6 15V8a2 2 0 0 1 2-2h7M33 6h7a2 2 0 0 1 2 2v7M42 33v7a2 2 0 0 1-2 2h-7M15 42H8a2 2 0 0 1-2-2v-7"
+        />
+        <path d="M15 12h18v24l-3-2-3 2-3-2-3 2-3-2-3 2zM20 19h8M20 25h8" />
+      </svg>
+      <h2>Sube una foto de tu boleta</h2>
+      <p>La IA copia los datos y tú los revisas.</p>
+      <div class="opciones">
+        <label class="boton con-archivo camara">
+          Sacar una foto
+          <input type="file" accept="image/*" capture="environment" (change)="elegir($event)" />
+        </label>
+        <label class="boton con-archivo archivo">
+          Elegir una foto
+          <input type="file" accept="image/*" (change)="elegir($event)" />
+        </label>
+        <button type="button" class="boton secundario" (click)="aMano.emit()">
+          Escribir a mano
         </button>
-      </li>
-    }
-  </ul>
+      </div>
+      <p class="falla" role="alert">{{ error() }}</p>
+    </section>
+
+    <div>
+      <h2 id="ejemplos">¿No tienes una a mano? Prueba con estas</h2>
+      <ul aria-labelledby="ejemplos">
+        @for (ejemplo of ejemplos; track ejemplo.id) {
+          <li>
+            <button type="button" (click)="leerEjemplo(ejemplo)">
+              <img [src]="ejemplo.imagen" alt="" width="900" height="1100" />
+              <strong>{{ ejemplo.nombre }}</strong>
+              <span>{{ ejemplo.detalle }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
 
   <p class="nota">
     La foto la lee una IA externa (Groq) y aquí se borra sola en uno o dos días. No subas boletas

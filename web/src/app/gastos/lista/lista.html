@@ -8,6 +8,21 @@
   }
 </div>
 
+@if (pendientes().length) {
+  <div class="pendientes">
+    @for (pendiente of pendientes(); track pendiente.estado) {
+      <p>
+        <span>
+          <strong>{{ pendiente.texto }}</strong> {{ pendiente.suma | pesos }}
+        </span>
+        <a routerLink="/gastos" [queryParams]="{ estado: pendiente.estado }">
+          {{ pendiente.accion }}
+        </a>
+      </p>
+    }
+  </div>
+}
+
 <div class="filtros">
   <label>
     Mes
@@ -61,38 +76,49 @@
     }
   </div>
 } @else if (gastos.hasValue()) {
-  <ul>
-    @for (gasto of gastos.value(); track gasto.id) {
-      <li>
-        <a [routerLink]="['/gastos', gasto.id]">
-          <span class="proveedor">{{ gasto.proveedor }}</span>
-          <span class="total">{{ gasto.total | pesos }}</span>
-          <span class="datos">
-            {{ gasto.fecha | dia }} · {{ nombreCategoria[gasto.categoria] }}
-            @if (esJefe()) {
-              · {{ gasto.autor.nombre }}
-            }
-            @if (gasto.avisos.length) {
-              <span class="con-avisos">
-                {{ gasto.avisos.length }} {{ gasto.avisos.length === 1 ? 'aviso' : 'avisos' }}
+  @for (grupo of porMes(); track grupo.mes) {
+    <section [attr.aria-labelledby]="'mes-' + grupo.mes">
+      <div class="mes">
+        <h2 [id]="'mes-' + grupo.mes">{{ grupo.nombre }}</h2>
+        <span>{{ grupo.suma | pesos }}</span>
+      </div>
+      <ul>
+        @for (gasto of grupo.gastos; track gasto.id) {
+          <li>
+            <a [routerLink]="['/gastos', gasto.id]">
+              <app-icono [nombre]="gasto.categoria" />
+              <span class="proveedor">{{ gasto.proveedor }}</span>
+              <span class="datos">
+                {{ gasto.fecha | diaCorto }} · {{ nombreCategoria[gasto.categoria] }}
+                @if (esJefe()) {
+                  · {{ gasto.autor.nombre }}
+                }
               </span>
-            }
-          </span>
-          <span class="estado" [attr.data-estado]="gasto.estado">
-            {{ nombreEstado[gasto.estado] }}
-          </span>
-        </a>
-      </li>
-    } @empty {
-      <li class="vacio">
-        @if (hayFiltros()) {
-          <p>Ningún gasto calza con esos filtros.</p>
-          <a routerLink="/gastos">Quitar filtros</a>
-        } @else {
-          <p>Todavía no hay gastos.</p>
+              @if (gasto.avisos.length) {
+                <span class="con-avisos">
+                  {{ gasto.avisos.length }} {{ gasto.avisos.length === 1 ? 'aviso' : 'avisos' }}
+                </span>
+              }
+              <span class="estado" [attr.data-estado]="gasto.estado">
+                {{ nombreEstado[gasto.estado] }}
+              </span>
+              <span class="total">{{ gasto.total | pesos }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <div class="vacio">
+      @if (hayFiltros()) {
+        <p>Ningún gasto calza con esos filtros.</p>
+        <a routerLink="/gastos">Quitar filtros</a>
+      } @else {
+        <p>Todavía no hay gastos.</p>
+        @if (!esJefe()) {
           <a routerLink="/gastos/nuevo">Agregar el primero</a>
         }
-      </li>
-    }
-  </ul>
+      }
+    </div>
+  }
 }

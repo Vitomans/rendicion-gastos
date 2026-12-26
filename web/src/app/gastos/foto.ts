@@ -17,7 +17,6 @@ import { Component, input } from '@angular/core';
       display: block;
       width: 100%;
       max-height: 26rem;
-      border: 1px solid var(--borde);
       border-radius: var(--radio);
       background: #dfe5e0;
       object-fit: contain;

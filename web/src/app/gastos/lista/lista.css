@@ -1,41 +1,63 @@
-.titulo {
+.titulo,
+.acciones,
+.resumen,
+.mes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+/* Lo primero que hay que hacer, con destacador */
+.pendientes {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.pendientes p {
+  display: flex;
+  flex: 1 1 18rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding: 0.6rem 0.6rem 0.6rem 1.1rem;
+  border-radius: var(--radio);
+  background: var(--destacador);
+  color: var(--tinta);
+}
+
+.pendientes strong {
+  display: block;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.pendientes a {
+  display: grid;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 1.1rem;
+  border-radius: calc(var(--radio) - 0.15rem);
+  background: var(--tinta);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .filtros {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 14rem));
   gap: 0.75rem;
-  margin-top: 1.25rem;
-}
-
-.acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-@media (max-width: 34rem) {
-  .filtros {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .filtros label:first-child {
-    grid-column: 1 / -1;
-  }
+  margin-top: 1.5rem;
 }
 
 .resumen {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 1rem;
   min-height: 1.5rem;
-  margin: 1.25rem 0 0.5rem;
+  margin-top: 1rem;
   color: var(--suave);
 }
 
@@ -47,11 +69,29 @@
   color: var(--texto);
 }
 
+.mes {
+  margin: 1.75rem 0 0.5rem;
+  padding-inline: 1rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.mes span,
+.total {
+  font-variant-numeric: tabular-nums;
+}
+
+.mes span {
+  color: var(--suave);
+}
+
 ul {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--borde);
   border-radius: var(--radio);
   background: var(--papel);
   list-style: none;
@@ -61,50 +101,111 @@ li + li {
   border-top: 1px solid var(--borde);
 }
 
-li > a:not(.vacio a) {
+li a {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 5.5rem 7rem 7rem;
   align-items: center;
-  gap: 0.15rem 1rem;
-  padding: 0.85rem 1rem;
+  column-gap: 1rem;
+  padding: 0.7rem 1rem;
   color: inherit;
   text-decoration: none;
 }
 
-li > a:not(.vacio a):hover {
-  background: var(--fondo);
+li a:hover {
+  background: #f4f7f6;
 }
 
-li > a:not(.vacio a):focus-visible {
+li a:focus-visible {
   outline-offset: -3px;
+}
+
+app-icono {
+  grid-row: span 2;
+  place-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radio);
+  background: var(--fondo);
+  color: var(--tinta);
 }
 
 .proveedor {
   overflow-wrap: anywhere;
+  font-size: 1.05rem;
   font-weight: 600;
-}
-
-.total {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  text-align: right;
+  line-height: 1.3;
 }
 
 .datos {
+  grid-column: 2;
   color: var(--suave);
   font-size: 0.9rem;
 }
 
-.estado {
-  justify-self: end;
+.con-avisos,
+.estado,
+.total {
+  grid-row: 1 / span 2;
 }
 
 .con-avisos {
-  display: inline-block;
-  margin-left: 0.25rem;
-  padding: 0 0.5rem;
-  border-radius: 1rem;
-  background: #fdf0d2;
-  color: #6b4700;
+  grid-column: 3;
+  justify-self: end;
+  padding-inline: 0.5rem;
+  border-radius: 0.3rem;
+  background: var(--destacador);
+  color: var(--tinta);
+  font-size: 0.9rem;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.estado {
+  grid-column: 4;
+}
+
+.total {
+  grid-column: 5;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* En el celular: el monto arriba, el estado y los avisos debajo */
+@media (max-width: 44rem) {
+  .filtros {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .filtros label:first-child {
+    grid-column: 1 / -1;
+  }
+
+  li a {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    padding-inline: 0.75rem;
+  }
+
+  app-icono {
+    grid-row: 1 / span 3;
+    align-self: start;
+  }
+
+  .datos {
+    grid-column: 2 / -1;
+  }
+
+  .total {
+    grid-area: 1 / 3;
+    align-self: start;
+  }
+
+  .estado {
+    grid-area: 3 / 2;
+  }
+
+  .con-avisos {
+    grid-area: 3 / 3;
+  }
 }

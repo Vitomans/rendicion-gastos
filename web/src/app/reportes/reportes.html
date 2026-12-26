@@ -12,38 +12,39 @@
   <section class="mes" aria-labelledby="mes" [class.cargando]="pedido.isLoading()">
     <h2 id="mes">{{ nombreDelMes(r.mes) }}</h2>
 
-    <ol class="columnas" aria-label="Total por mes. Elige uno para ver su detalle.">
-      @for (columna of columnas(); track columna.mes) {
-        <li>
-          <a
-            routerLink="/reportes"
-            [queryParams]="{ mes: columna.mes === actual ? null : columna.mes }"
-            [attr.aria-current]="columna.mes === r.mes ? 'true' : null"
-            [attr.aria-label]="columna.lectura"
-            [title]="columna.lectura"
-          >
-            <span class="monto">{{ columna.monto }}</span>
-            <span class="columna" [style.height.rem]="columna.alto"></span>
-            <span class="nombre">{{ columna.corto }}</span>
-          </a>
-        </li>
-      }
-    </ol>
-
-    <dl>
-      <div>
-        <dt>{{ esJefe() ? 'Gastado por el equipo' : 'Gastado por ti' }}</dt>
-        <dd>{{ r.total | pesos }}</dd>
-      </div>
-      <div>
-        <dt>Aprobado</dt>
-        <dd>{{ r.aprobado | pesos }}</dd>
-      </div>
-      <div>
-        <dt>Por revisar</dt>
-        <dd>{{ r.porRevisar | pesos }}</dd>
-      </div>
-    </dl>
+    <div class="hoja">
+      <dl>
+        <div>
+          <dt>{{ esJefe() ? 'Gastado por el equipo' : 'Gastado por ti' }}</dt>
+          <dd>{{ r.total | pesos }}</dd>
+        </div>
+        <div>
+          <dt>Aprobado</dt>
+          <dd>{{ r.aprobado | pesos }}</dd>
+        </div>
+        <div>
+          <dt>Por revisar</dt>
+          <dd>{{ r.porRevisar | pesos }}</dd>
+        </div>
+      </dl>
+      <ol class="columnas" aria-label="Total por mes. Elige uno para ver su detalle.">
+        @for (columna of columnas(); track columna.mes) {
+          <li>
+            <a
+              routerLink="/reportes"
+              [queryParams]="{ mes: columna.mes === actual ? null : columna.mes }"
+              [attr.aria-current]="columna.mes === r.mes ? 'true' : null"
+              [attr.aria-label]="columna.lectura"
+              [title]="columna.lectura"
+            >
+              <span class="monto">{{ columna.monto }}</span>
+              <span class="columna" [style.height.rem]="columna.alto"></span>
+              <span class="nombre">{{ columna.corto }}</span>
+            </a>
+          </li>
+        }
+      </ol>
+    </div>
 
     @if (r.cantidad) {
       <div class="tablas">

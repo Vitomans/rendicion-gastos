@@ -1,13 +1,22 @@
+/* Los colores salen de un escritorio: tinta, papel, lápiz pasta, timbres y un destacador */
 :root {
-  --fondo: #f3f5f1;
+  --fondo: #eceff0;
   --papel: #ffffff;
-  --texto: #1c2a26;
-  --suave: #55655f;
-  --borde: #d5dcd6;
-  --marca: #0f6b52;
-  --error: #a8321f;
-  --duda: #85560a;
-  --radio: 0.75rem;
+  --tinta: #12332b;
+  --texto: #17241f;
+  --suave: #52615b;
+  --borde: #d3dad8;
+  --borde-campo: #82918b;
+  --marca: #0b6a50;
+  /* Solo para lo que hay que mirar */
+  --destacador: #f2e84b;
+  --destacado: #fbf7bd;
+  --error: #ab2f1b;
+  --duda: #76540a;
+  --radio: 0.6rem;
+  --ancho: 68rem;
+  --margen: 1.25rem;
+  --letra: 'Familjen Grotesk Variable', system-ui, sans-serif;
 }
 
 *,
@@ -16,22 +25,36 @@
   box-sizing: border-box;
 }
 
+/* En el celular, que el menú de abajo no tape lo que se enfoca */
+@media (max-width: 50rem) {
+  html {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
 body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
-  font-family: system-ui, sans-serif;
+  font-family: var(--letra);
   line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+  line-height: 1.2;
 }
 
 h1 {
   margin: 0;
-  font-size: 1.6rem;
-  line-height: 1.25;
+  font-size: clamp(1.75rem, 5vw, 2.15rem);
 }
 
 a {
   color: var(--marca);
+  text-underline-offset: 0.15em;
 }
 
 :focus-visible {
@@ -48,7 +71,7 @@ a {
   min-height: 2.75rem;
   padding: 0.5rem 1.1rem;
   border: 1px solid var(--marca);
-  border-radius: 0.5rem;
+  border-radius: var(--radio);
   background: var(--marca);
   color: #fff;
   font: inherit;
@@ -58,7 +81,11 @@ a {
 }
 
 .boton:hover {
-  filter: brightness(0.92);
+  filter: brightness(0.9);
+}
+
+.boton:active {
+  transform: translateY(1px);
 }
 
 .boton.secundario {
@@ -106,7 +133,7 @@ select {
   min-height: 2.75rem;
   margin-top: 0.25rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #8a9891;
+  border: 1px solid var(--borde-campo);
   border-radius: 0.5rem;
   background: var(--papel);
   color: inherit;
@@ -136,8 +163,8 @@ input[type='checkbox'] {
 
 .aviso {
   padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background: #fdf0d2;
+  border-radius: var(--radio);
+  background: var(--destacado);
 }
 
 .vacio {
@@ -151,27 +178,56 @@ input[type='checkbox'] {
   padding-block: 0.5rem;
 }
 
+/* El estado va escrito con el color de su timbre */
 .estado {
-  padding: 0.1rem 0.6rem;
-  border-radius: 1rem;
-  background: #e6eae7;
-  color: #3d4b46;
-  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #4a5752;
+  font-size: 0.9rem;
   font-weight: 600;
   white-space: nowrap;
 }
 
+.estado::before {
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+  content: '';
+}
+
+.estado:not([data-estado='borrador'])::before {
+  background: currentcolor;
+}
+
 .estado[data-estado='enviado'] {
-  background: #dfeafa;
-  color: #1f4f8f;
+  color: #1f4f9c;
 }
 
 .estado[data-estado='aprobado'] {
-  background: #d9f0e4;
-  color: #0b5a43;
+  color: var(--marca);
 }
 
 .estado[data-estado='rechazado'] {
-  background: #fbe3de;
-  color: #8f2817;
+  color: var(--error);
+}
+
+/* Lo escucha quien usa un lector de pantalla, pero no se ve */
+.solo-lectura {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -3,6 +3,11 @@ import { Pipe, PipeTransform } from '@angular/core';
 const miles = new Intl.NumberFormat('es-CL', { useGrouping: true });
 // La fecha del gasto es un día, sin hora: se lee y se muestra en UTC para que no se corra
 const dia = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'UTC' });
+const diaCorto = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
 const mesLargo = new Intl.DateTimeFormat('es-CL', {
   month: 'long',
   year: 'numeric',
@@ -74,4 +79,10 @@ export class DiaPipe implements PipeTransform {
 @Pipe({ name: 'momento' })
 export class MomentoPipe implements PipeTransform {
   transform = (fecha: string) => momento.format(new Date(fecha));
+}
+
+/** "24 dic": para listas que ya dicen el año */
+@Pipe({ name: 'diaCorto' })
+export class DiaCortoPipe implements PipeTransform {
+  transform = (fecha: string) => diaCorto.format(new Date(fecha)).replace('.', '');
 }

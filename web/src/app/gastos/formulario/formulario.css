@@ -3,8 +3,7 @@ form {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 1rem 1.25rem;
   margin-top: 1.25rem;
-  padding: 1.25rem;
-  border: 1px solid var(--borde);
+  padding: clamp(1rem, 4vw, 1.5rem);
   border-radius: var(--radio);
   background: var(--papel);
 }
@@ -69,9 +68,9 @@ h1:focus {
 @media (min-width: 48rem) {
   .con-foto {
     display: grid;
-    grid-template-columns: 20rem 1fr;
+    grid-template-columns: 24rem 1fr;
     align-items: start;
-    gap: 1.25rem;
+    gap: 1.5rem;
   }
 
   .foto {

@@ -1,84 +1,92 @@
 header {
+  background: var(--tinta);
+  color: #fff;
+}
+
+.fila,
+main,
+footer,
+.falla {
+  max-width: calc(var(--ancho) + 2 * var(--margen));
+  margin: 0 auto;
+  padding-inline: var(--margen);
+}
+
+.fila {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.25rem;
-  padding: 0.75rem max(1.25rem, calc((100% - 49.5rem) / 2));
-  border-bottom: 1px solid var(--borde);
-  background: var(--papel);
+  gap: 1.5rem;
+  min-height: 4rem;
+}
+
+header :focus-visible {
+  outline-color: var(--destacador);
 }
 
 .marca {
-  color: var(--marca);
-  font-size: 1.25rem;
-  font-weight: 700;
+  color: inherit;
   text-decoration: none;
 }
 
 nav {
   display: flex;
-  gap: 0.25rem;
+  align-self: stretch;
   margin-right: auto;
 }
 
 nav a {
-  padding: 0.5rem 0.7rem;
-  border-radius: 0.5rem;
-  color: var(--texto);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding-inline: 0.85rem;
+  color: #c9d8d2;
   text-decoration: none;
+}
+
+nav app-icono {
+  display: none;
 }
 
 nav a:hover,
 nav .actual {
-  background: var(--fondo);
+  color: #fff;
 }
 
 nav .actual {
   font-weight: 700;
 }
 
+nav .actual::after {
+  position: absolute;
+  inset: auto 0.85rem 0;
+  height: 4px;
+  background: var(--destacador);
+  content: '';
+}
+
 header p {
   margin: 0;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 header p span {
-  color: var(--suave);
+  display: block;
+  color: #a9c0b7;
+  font-size: 0.85rem;
+  font-weight: 400;
 }
 
 .sin-leer {
-  padding: 0.05rem 0.45rem;
+  min-width: 1.35rem;
+  padding-inline: 0.35rem;
   border-radius: 1rem;
-  background: var(--marca);
-  color: #fff;
+  background: var(--destacador);
+  color: var(--tinta);
   font-size: 0.8rem;
   font-weight: 700;
-}
-
-/* Lo escucha quien usa un lector de pantalla, pero no se ve */
-.solo-lectura {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* En el celular el menú va siempre en su propia fila: no se mueve cuando aparece el número */
-@media (max-width: 34rem) {
-  header p {
-    order: -1;
-    margin-left: auto;
-  }
-
-  .marca {
-    order: -2;
-  }
-
-  nav {
-    width: 100%;
-    margin-inline: -0.7rem;
-  }
+  text-align: center;
 }
 
 .botones {
@@ -86,26 +94,95 @@ header p span {
   gap: 0.5rem;
 }
 
-.botones .boton {
-  padding-inline: 0.8rem;
+.botones button {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #55756a;
+  border-radius: var(--radio);
+  background: transparent;
+  color: inherit;
+  font: inherit;
   font-size: 0.9rem;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.falla {
-  margin: 0 auto;
-  max-width: 52rem;
-  padding-inline: 1.25rem;
+.botones button:hover {
+  background: #22493e;
 }
 
-main,
-footer {
-  max-width: 52rem;
-  margin: 0 auto;
-  padding: 1.5rem 1.25rem;
+main {
+  padding-block: 2rem;
 }
 
 footer {
-  padding-bottom: 3rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 1.5rem 2.5rem;
+  color: var(--suave);
   font-size: 0.9rem;
+}
+
+/* En el celular el menú baja, al alcance del pulgar */
+@media (max-width: 50rem) {
+  .fila {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.6rem 1rem;
+    padding-block: 0.75rem;
+  }
+
+  header p {
+    text-align: right;
+  }
+
+  .botones {
+    width: 100%;
+  }
+
+  .botones button {
+    flex: 1;
+  }
+
+  nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--tinta);
+  }
+
+  nav a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    padding: 0.5rem 0 0.4rem;
+    font-size: 0.85rem;
+  }
+
+  nav app-icono {
+    display: inline-grid;
+  }
+
+  nav .actual::after {
+    inset: 0 25% auto;
+  }
+
+  .sin-leer {
+    position: absolute;
+    top: 0.3rem;
+    left: calc(50% + 0.5rem);
+  }
+
+  main {
+    padding-block: 1.25rem;
+  }
+
+  footer {
+    padding-bottom: 6rem;
+  }
 }

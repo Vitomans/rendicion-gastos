@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  max-width: 46rem;
+}
+
 .nota,
 .cuando {
   color: var(--suave);
@@ -17,14 +22,13 @@ ul {
 }
 
 .avisos > li {
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--borde);
+  padding: 1.25rem;
   border-radius: var(--radio);
   background: var(--papel);
 }
 
 .avisos > .nuevo {
-  border-color: var(--marca);
+  box-shadow: inset 0 0.35rem var(--destacador);
 }
 
 .titulo {
@@ -36,7 +40,7 @@ ul {
 
 h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
 }
 
 .avisos p {
@@ -44,17 +48,17 @@ h2 {
 }
 
 .etiqueta {
-  padding: 0 0.55rem;
-  border-radius: 1rem;
-  background: #e6eae7;
+  padding: 0 0.5rem;
+  border-radius: 0.3rem;
+  background: var(--fondo);
   color: #3d4b46;
   font-size: 0.8rem;
   font-weight: 600;
 }
 
 .etiqueta.nuevo {
-  background: var(--marca);
-  color: #fff;
+  background: var(--destacador);
+  color: var(--tinta);
 }
 
 li li {

@@ -134,3 +134,16 @@ test('al salir se borran los gastos y no se puede volver', async ({ page }) => {
   await expect(enLaLista(page, 'Taxi Cordillera')).toBeVisible();
   await expect(enLaLista(page, 'Gasto Privado')).toHaveCount(0);
 });
+
+test('la lista parte por lo pendiente y lleva a ello', async ({ page }) => {
+  await entrar(page, 'jefe');
+  await expect(page.getByText('6 gastos esperan tu revisión')).toBeVisible();
+  await page.getByRole('link', { name: 'Revisar' }).click();
+  await expect(page).toHaveURL('/gastos?estado=enviado');
+  await expect(page.getByRole('listitem')).toHaveCount(6);
+  await expect(page.getByText('esperan tu revisión')).toHaveCount(0);
+
+  await verComo(page, 'trabajador');
+  await expect(page.getByText('1 gasto por corregir')).toBeVisible();
+  await expect(page.getByText('2 gastos sin enviar')).toBeVisible();
+});

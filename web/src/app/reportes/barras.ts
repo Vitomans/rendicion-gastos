@@ -43,7 +43,7 @@ export interface Barra {
     caption {
       display: block;
       margin-bottom: 0.5rem;
-      font-size: 1.05rem;
+      font-size: 1.15rem;
       font-weight: 700;
       text-align: left;
     }
@@ -83,8 +83,8 @@ export interface Barra {
     .barra div {
       min-width: 2px;
       height: 0.6rem;
-      border-radius: 0 4px 4px 0;
-      background: var(--marca);
+      border-radius: 0 3px 3px 0;
+      background: var(--tinta);
     }
   `,
 })

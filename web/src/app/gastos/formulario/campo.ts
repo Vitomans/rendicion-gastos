@@ -31,8 +31,13 @@ import { FieldTree } from '@angular/forms/signals';
       font-size: 0.9rem;
     }
 
-    .duda {
-      color: var(--duda);
+    .duda:not(:empty) {
+      width: fit-content;
+      margin-top: 0.4rem;
+      padding-inline: 0.4rem;
+      border-radius: 0.25rem;
+      background: var(--destacador);
+      color: var(--tinta);
     }
   `,
 })

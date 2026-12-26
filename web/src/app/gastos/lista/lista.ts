@@ -1,14 +1,17 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Icono } from '../../icono';
 import { mensajeDeError } from '../../mensaje-de-error';
 import { SesionService } from '../../sesion/sesion.service';
-import { DiaPipe, nombreDelMes, PesosPipe, ultimosMeses } from '../formatos';
+import { DiaCortoPipe, nombreDelMes, PesosPipe, ultimosMeses } from '../formatos';
 import { CATEGORIAS, ESTADOS, Gasto } from '../gasto';
+
+const sumar = (gastos: Gasto[]) => gastos.reduce((suma, gasto) => suma + gasto.total, 0);
 
 @Component({
   selector: 'app-lista',
-  imports: [RouterLink, DiaPipe, PesosPipe],
+  imports: [Icono, RouterLink, DiaCortoPipe, PesosPipe],
   styleUrl: './lista.css',
   templateUrl: './lista.html',
 })
@@ -57,9 +60,40 @@ export class Lista {
     return error ? mensajeDeError(error) : '';
   });
 
-  protected readonly suma = computed(() =>
-    this.gastos.hasValue() ? this.gastos.value().reduce((suma, gasto) => suma + gasto.total, 0) : 0,
-  );
+  private readonly lista = computed(() => (this.gastos.hasValue() ? this.gastos.value() : []));
+  protected readonly suma = computed(() => sumar(this.lista()));
+
+  /** La API los manda del más nuevo al más antiguo: basta cortar cuando cambia el mes. */
+  protected readonly porMes = computed(() => {
+    const grupos: { mes: string; nombre: string; gastos: Gasto[]; suma: number }[] = [];
+    for (const gasto of this.lista()) {
+      const mes = gasto.fecha.slice(0, 7);
+      if (grupos.at(-1)?.mes !== mes) {
+        grupos.push({ mes, nombre: nombreDelMes(mes), gastos: [], suma: 0 });
+      }
+      const grupo = grupos[grupos.length - 1];
+      grupo.gastos.push(gasto);
+      grupo.suma += gasto.total;
+    }
+    return grupos;
+  });
+
+  /** Lo que espera a quien mira: al jefe, revisar; al trabajador, corregir o enviar. */
+  protected readonly pendientes = computed(() => {
+    if (this.hayFiltros()) return [];
+    const con = (estado: Gasto['estado'], uno: string, varios: string, accion: string) => {
+      const gastos = this.lista().filter((gasto) => gasto.estado === estado);
+      const texto = gastos.length === 1 ? `1 gasto ${uno}` : `${gastos.length} gastos ${varios}`;
+      return { estado, cantidad: gastos.length, texto, suma: sumar(gastos), accion };
+    };
+    const todos = this.esJefe()
+      ? [con('enviado', 'espera tu revisión', 'esperan tu revisión', 'Revisar')]
+      : [
+          con('rechazado', 'por corregir', 'por corregir', 'Corregir'),
+          con('borrador', 'sin enviar', 'sin enviar', 'Completar'),
+        ];
+    return todos.filter((pendiente) => pendiente.cantidad > 0);
+  });
 
   protected filtrar(filtro: 'estado' | 'categoria' | 'mes', evento: Event) {
     const valor = (evento.target as HTMLSelectElement).value;

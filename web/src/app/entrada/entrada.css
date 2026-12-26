@@ -1,41 +1,57 @@
-main {
-  max-width: 44rem;
-  margin: 0 auto;
-  padding: clamp(2.5rem, 10vh, 6rem) 1.25rem 3rem;
+/* El fondo es una hoja de cuaderno cuadriculado */
+:host {
+  display: block;
+  min-height: 100dvh;
+  background:
+    linear-gradient(#dbe2e3 1px, transparent 1px) 0 0 / 1.75rem 1.75rem,
+    linear-gradient(90deg, #dbe2e3 1px, transparent 1px) 0 0 / 1.75rem 1.75rem,
+    #f6f8f8;
 }
 
-.marca {
-  margin: 0 0 1.5rem;
-  color: var(--marca);
-  font-size: 1.25rem;
-  font-weight: 700;
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4rem;
+  max-width: calc(var(--ancho) + 2 * var(--margen));
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 2rem var(--margen);
 }
 
 h1 {
-  margin: 0;
-  font-size: clamp(1.9rem, 6vw, 2.75rem);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  margin-top: 1.75rem;
+  font-size: clamp(2.3rem, 5.2vw, 3.6rem);
+  letter-spacing: -0.035em;
+  line-height: 1.04;
   text-wrap: balance;
 }
 
 .bajada {
-  margin: 0.75rem 0 2rem;
-  color: var(--suave);
-  font-size: 1.1rem;
+  max-width: 34rem;
+  margin: 1.1rem 0 1.75rem;
+  font-size: 1.2rem;
+}
+
+/* Una pasada de destacador */
+mark {
+  padding-inline: 0.15em;
+  background: linear-gradient(transparent 12%, var(--destacador) 12% 92%, transparent 92%);
+  color: inherit;
 }
 
 .roles {
   display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
 }
 
 .roles button {
   display: grid;
-  gap: 0.35rem;
-  padding: 1.25rem;
-  border: 1px solid var(--borde);
+  align-content: start;
+  gap: 0.25rem;
+  padding: 1rem 1.15rem;
+  border: 2px solid var(--tinta);
   border-radius: var(--radio);
   background: var(--papel);
   color: inherit;
@@ -44,21 +60,115 @@ h1 {
   cursor: pointer;
 }
 
+.roles button:first-child {
+  background: var(--tinta);
+  color: #fff;
+}
+
 .roles button:hover {
-  border-color: var(--marca);
+  box-shadow: 0 0 0 3px var(--destacador);
 }
 
 .roles strong {
-  color: var(--marca);
-  font-size: 1.1rem;
+  font-size: 1.2rem;
 }
 
-.roles span,
+.roles span {
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
 .nota {
+  max-width: 36rem;
+  margin: 1.25rem 0 0;
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+figure {
+  position: relative;
+  max-width: 25rem;
+  margin: 0 0 3rem;
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radio);
+}
+
+/* Lo leído, encima de la foto */
+figcaption {
+  position: absolute;
+  right: -1rem;
+  bottom: -3rem;
+  width: 17rem;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radio);
+  background: var(--papel);
+  box-shadow: 0 12px 32px rgb(18 51 43 / 22%);
+}
+
+dl {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+dt {
   color: var(--suave);
 }
 
-.nota {
-  margin-top: 1.5rem;
-  font-size: 0.9rem;
+dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.total {
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--texto);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+figcaption p {
+  position: absolute;
+  top: -1.4rem;
+  right: 1rem;
+  margin: 0;
+  padding: 0.1rem 0.7rem;
+  border: 3px solid var(--marca);
+  border-radius: 0.35rem;
+  background: var(--papel);
+  color: var(--marca);
+  font-size: 1.2rem;
+  font-weight: 700;
+  transform: rotate(-4deg);
+}
+
+@media (max-width: 56rem) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 2.5rem;
+    padding-block: 1.5rem 2.5rem;
+  }
+
+  /* La tarjeta baja más, para no tapar el total de la boleta */
+  figure {
+    width: calc(100% - 1rem);
+    margin-bottom: 7rem;
+  }
+
+  figcaption {
+    bottom: -7rem;
+  }
 }

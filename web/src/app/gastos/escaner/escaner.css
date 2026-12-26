@@ -1,7 +1,16 @@
+.partes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1.5rem 2.5rem;
+  margin-top: 1.5rem;
+}
+
 .zona {
-  margin-top: 1.25rem;
-  padding: 2rem 1.25rem 1.5rem;
-  border: 2px dashed #8fb5a7;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 2rem 1.25rem;
+  border: 2px dashed var(--borde-campo);
   border-radius: var(--radio);
   background: var(--papel);
   text-align: center;
@@ -9,26 +18,26 @@
 
 .zona.encima {
   border-color: var(--marca);
-  background: #eaf5f0;
+  background: var(--destacado);
 }
 
 .zona svg {
-  width: 3.5rem;
+  width: 4rem;
   fill: none;
-  stroke: var(--marca);
-  stroke-width: 2.5;
+  stroke: var(--tinta);
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 h2 {
-  margin: 2rem 0 0.75rem;
-  font-size: 1.05rem;
+  margin: 0 0 0.9rem;
+  font-size: 1.15rem;
 }
 
 .zona h2 {
   margin: 0.5rem 0 0;
-  font-size: 1.35rem;
+  font-size: 1.6rem;
 }
 
 .zona p {
@@ -76,7 +85,7 @@ li button {
   height: 100%;
   padding: 0 0 0.6rem;
   overflow: hidden;
-  border: 1px solid var(--borde);
+  border: 0;
   border-radius: var(--radio);
   background: var(--papel);
   color: inherit;
@@ -85,7 +94,7 @@ li button {
 }
 
 li button:hover {
-  border-color: var(--marca);
+  box-shadow: 0 0 0 3px var(--destacador);
 }
 
 li img {
@@ -146,8 +155,8 @@ li span,
 .luz {
   position: absolute;
   inset: 0;
-  border-bottom: 3px solid #4fe0b0;
-  background: linear-gradient(transparent 70%, rgb(79 224 176 / 35%));
+  border-bottom: 3px solid var(--destacador);
+  background: linear-gradient(transparent 70%, rgb(242 232 75 / 40%));
   animation: recorrer 1.6s ease-in-out infinite alternate;
 }
 
